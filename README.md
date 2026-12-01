@@ -22,6 +22,12 @@ single-pip cards can be played on an opponent's world (Cam). `node scripts/test-
 compare). The table deals binders by the same stages, chosen at the top (mid by default, Nov 23: Cam didn't want
 to playtest with a binder that has so many 3-pip cards). It doesn't touch the main table. Friend mode needs the GitHub Pages copy.
 On GitHub Pages: https://cammielbye.github.io/project-the-first-contest/branch-b/
+Since Dec 1 the table's cards wear the framework set's look: pixel art, a 2 mm corner and the matte rarity borders
+(`branch-b/js/cards-b.js`, styles at the end of `branch-b/css/b.css`). The art is in `branch-b/img/pixel/table/`, made by
+`python3 tools/cards/pixel/table_art.py`: cards whose names are in the 100-card pool reuse that card's scene, the nine
+others have their own, and each back shows the place when the table card's own force is used. The 24 test cards have
+no rarity of their own, so the border follows front pips (1 common, 2 uncommon, 3 rare, 4 pinnacle): Claude's placeholder.
+The claude.ai copy ("Branch B table") is republished from `branch-b/` after each change, images included.
 
 **Branch B card pool (Nov 23).** `data/cards-branch-b.json` is the sixth pass (the last 100-card pool) under Branch
 B's rules: vanilla fronts (the 38 front abilities are kept in the file's `ideaPool`), a cycle of eight blockers,

@@ -1,4 +1,5 @@
 // Computer-v-computer contests for Branch B. Run: node scripts/sim-branch-b.mjs [contests per stage] [stage]
+// SET=pool plays the 100-card pool (its 86 landscapes) instead of the 24 test cards (Dec 4).
 // Cam, Nov 23: every computer-v-computer run comes in three batches, early, mid and late game, from the card pool as
 // it stands. Cards are found on a steep (logarithmic) curve by pip count, so a binder's contents depend on how far
 // into the game its player is. Stages, Claude's reading until Cam tunes them:
@@ -10,14 +11,14 @@ import * as R from "../branch-b/js/rules-b.js";
 import { planFor, act } from "../branch-b/js/ai-b.js";
 
 const N = Number(process.argv[2] || 100);
+R.useSet(process.env.SET || "test");
 const STAGES = process.argv[3] ? [process.argv[3]] : ["early", "mid", "late"];
 if (process.env.NOAWAY) for (const c of R.CARDS) c.away = false; // compare: no card can be played on the other player's world
 for (const stage of STAGES) {
   const res = { away: 0, perfect: 0, points: 0, draw: 0, firstWins: 0, secondWins: 0, pts: [], perfectTurn: {}, used: {} };
   const t0 = Date.now();
   for (let g = 0; g < N; g++) {
-    const s = R.newGame(g % 2);
-    s.P[0].binder = R.binderFor(stage); s.P[1].binder = R.binderFor(stage);
+    const s = R.newGame(g % 2, R.NAMES, stage);
     s.quiet = true;
     let guard = 0;
     while (s.phase !== "over" && guard++ < 400) {
@@ -43,7 +44,7 @@ for (const stage of STAGES) {
     res.pts.push(R.total(s, 0) + R.total(s, 1));
   }
   const pc = (x) => `${((100 * x) / N).toFixed(1)}%`;
-  console.log(`\n${stage.toUpperCase()}: binders of ${R.binderFor(stage).length} cards${stage === "mid" ? " (one 3-pip card each)" : ""}`);
+  console.log(`\n${stage.toUpperCase()} (${R.SET === "pool" ? "card pool" : "test cards"}): binders of ${R.binderFor(stage).length} cards${stage === "mid" ? " (one 3-pip card each)" : ""}`);
   console.log(`${N} contests in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   console.log(`won by a perfect world ${pc(res.perfect)}, on world points ${pc(res.points)}, drawn ${pc(res.draw)}`);
   console.log(`first player won ${pc(res.firstWins)}, second ${pc(res.secondWins)}`);

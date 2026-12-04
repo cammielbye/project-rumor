@@ -19,6 +19,8 @@ let mode = params.get("join") ? "friend" : store.get("bb:mode", "computer");
 let S = null, undo = [];
 const ui = { binderSel: null, cardSel: null, opening: 0, busy: false, rules: false, dismissed: false };
 let stage = store.get("bb:stage", "mid"); // which binders a new contest deals (the simulation stages)
+// which cards a new contest uses: the 24 test cards (the default) or the 100-card pool (Dec 4, job 1 of the check-ins)
+let set = store.get("bb:set", "test");
 const F = { net: null, role: null, room: null, status: "", linked: false };
 
 // ---------------------------------------------------------------- who is who
@@ -32,9 +34,11 @@ const label = (P) => (mode === "friend" ? `${S.names[P]}${P === me() ? " (you)" 
 // ---------------------------------------------------------------- the contest
 const saveKey = () => `bb:state:${mode}`;
 function save() { if (S && !(mode === "friend" && F.role === "guest")) store.set(saveKey(), S); }
-function load() { const s = store.get(saveKey(), null); return s && s.v === 1 && s.P ? s : null; }
+// a contest names its card set; the rules and faces switch to it before it is shown or played
+function adopt(s) { if (s) R.useSet(s.set || "test"); return s; }
+function load() { const s = store.get(saveKey(), null); return adopt(s && s.v === 1 && s.P ? s : null); }
 function newContest() {
-  S = R.newGame(Math.random() < 0.5 ? 0 : 1, NAMES[mode], stage);
+  S = R.newGame(Math.random() < 0.5 ? 0 : 1, NAMES[mode], stage, set);
   undo = []; Object.assign(ui, { binderSel: null, cardSel: null, opening: 0, dismissed: false });
   save(); broadcast(); render(); kickComputer();
 }
@@ -78,7 +82,7 @@ function broadcast() { if (mode === "friend" && F.role === "host" && F.net) F.ne
 function startFriend(role, room) {
   if (!window.RTCPeerConnection || !window.Peer) { F.status = "This copy of the table can't open a connection. Use the GitHub Pages copy for Friend mode."; render(); return; }
   F.role = role; F.room = room.toUpperCase(); F.linked = false;
-  if (role === "host") { S = load(); if (!S) { S = R.newGame(Math.random() < 0.5 ? 0 : 1, NAMES.friend, stage); save(); } }
+  if (role === "host") { S = load(); if (!S) { S = R.newGame(Math.random() < 0.5 ? 0 : 1, NAMES.friend, stage, set); save(); } }
   else S = null;
   F.net = createNet({
     mode: role, room: F.room, peerOptions: peerOptionsFromUrl(params),
@@ -89,7 +93,7 @@ function startFriend(role, room) {
     },
     onMessage: (m) => {
       if (m.type === "_linked") { if (F.role === "host") broadcast(); return; }
-      if (F.role === "guest" && m.type === "state") { S = m.s; render(); return; }
+      if (F.role === "guest" && m.type === "state") { S = adopt(m.s); render(); return; }
       if (F.role === "guest" && m.type === "busy") { F.status = "That table already has two players."; render(); return; }
       if (F.role === "host" && m.type === "act" && S) {
         if (m.a.k === "new") return newContest();
@@ -126,7 +130,9 @@ function render() {
   document.querySelectorAll("#modes button").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
   $("undoBtn").disabled = mode === "friend" || !undo.length || ui.busy;
   document.querySelectorAll("#stages button").forEach((b) => b.classList.toggle("on", b.dataset.stage === stage));
-  $("stages").title = S && S.stage && S.stage !== stage ? `This contest uses ${S.stage}-game binders; the next one uses ${stage}-game binders.` : "";
+  $("stages").title = S && typeof S.stage === "string" && S.stage !== stage ? `This contest uses ${S.stage}-game binders; the next one uses ${stage}-game binders.` : "";
+  document.querySelectorAll("#sets button").forEach((b) => b.classList.toggle("on", b.dataset.set === set));
+  $("sets").title = S && (S.set || "test") !== set ? `This contest uses the ${S.set === "pool" ? "card pool" : "test cards"}; the next one uses the ${set === "pool" ? "card pool" : "test cards"}.` : "";
   if (mode === "friend" && !F.role) { $("areaTop").innerHTML = ""; $("areaBottom").innerHTML = ""; $("plaque").innerHTML = ""; $("binderPanel").innerHTML = ""; $("status").innerHTML = ""; return renderOverlay(); }
   if (!S) { $("status").textContent = F.status; renderOverlay(); return; }
   const T = targets();
@@ -215,7 +221,8 @@ function renderOverlay() {
   if (ui.rules) {
     o.hidden = false;
     o.innerHTML = `<div class="dialog"><h2>Rules for this test</h2><ul>
-      <li>Binders follow the stage chosen at the top: early, every card with 1 or 2 pips (16); mid, those plus one random 3-pip card each (17); late, all 24. Best of one; a coin toss picks who goes first.</li>
+      <li>Cards, chosen at the top for the next contest: the 24 test cards, or the 100-card pool (its 86 landscapes; the 14 meta cards are blank and stay out for now). The pool's forces are placeholders, and a few that use the void don't work on the table yet: those cards just flip.</li>
+      <li>Binders follow the stage chosen at the top. Test cards: early, every card with 1 or 2 pips (16); mid, those plus one random 3-pip card each (17); late, all 24. Card pool: 24 cards drawn at random, early from the 1- and 2-pip cards, mid 23 of those plus one 3-pip card, late from the whole pool. Best of one; a coin toss picks who goes first.</li>
       <li>Whole turns back and forth, 9 each. Turn 10 is shared: both players lock in a landscape and a force, then reveal together; forces resolve in turn order.</li>
       <li>Each turn: play up to one landscape and use up to one force. Using a force flips the card: its front pips stop counting and its back pips count.</li>
       <li>A landscape can't use its force the turn it's played. A card flipped by another card's force doesn't use its own force, unless the text says "Its force happens."</li>
@@ -264,9 +271,10 @@ document.addEventListener("click", (e) => {
   if (a === "copy") { navigator.clipboard?.writeText(`${location.origin}${location.pathname}?join=${F.room}`).catch(() => {}); return; }
   if (a === "pages") { ui.opening = +t.dataset.k; return render(); }
   if (a === "stage") { stage = t.dataset.stage; store.set("bb:stage", stage); render(); return; }
+  if (a === "set") { set = t.dataset.set === "pool" ? "pool" : "test"; store.set("bb:set", set); render(); return; }
   if (!S) return;
   if (a === "new") { if (mode === "friend" && F.role === "guest") F.net?.send({ type: "act", a: { k: "new" } }); else newContest(); return; }
-  if (a === "undo") { if (undo.length && !ui.busy) { S = JSON.parse(undo.pop()); ui.binderSel = null; ui.cardSel = null; save(); render(); } return; }
+  if (a === "undo") { if (undo.length && !ui.busy) { S = adopt(JSON.parse(undo.pop())); ui.binderSel = null; ui.cardSel = null; save(); render(); } return; }
   if (a === "unsel") { ui.binderSel = null; ui.cardSel = null; return render(); }
   if (a === "bcard") { if (t.classList.contains("dim")) return; ui.cardSel = null; ui.binderSel = ui.binderSel === +t.dataset.ci ? null : +t.dataset.ci; return render(); }
   if (a === "world") {

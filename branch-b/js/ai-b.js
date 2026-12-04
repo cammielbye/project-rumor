@@ -8,7 +8,7 @@ const W_OPP = 0.85;
 function worldPotential(s, ids) {
   const c = { water: 0, earth: 0, fire: 0, air: 0 };
   let any = 0;
-  for (const id of ids) for (const p of R.pipsOf(s, id)) p === "any" ? any++ : c[p]++;
+  for (const id of ids) for (const p of R.pipsOf(s, id)) p === "any" || p.includes("|") ? any++ : c[p]++; // an either-or pip as a near-any
   const pts = R.pointsOfPips(ids.flatMap((id) => R.pipsOf(s, id)));
   const room = 4 - ids.length;
   // what's left after the points: how close to another set or another four

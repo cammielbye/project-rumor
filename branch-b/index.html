@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&family=IM+Fell+English:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="css/b.css?v=2026-12-01a">
+  <link rel="stylesheet" href="css/b.css?v=2026-12-04a">
   <script src="vendor/peerjs.min.js"></script>
   <!-- ?v= makes a browser fetch fresh files after each update; bump it with every change -->
-  <script type="importmap">{"imports": {"./js/rules-b.js": "./js/rules-b.js?v=2026-12-01a", "./js/ai-b.js": "./js/ai-b.js?v=2026-12-01a", "./js/cards-b.js": "./js/cards-b.js?v=2026-12-01a", "./js/net.js": "./js/net.js?v=2026-12-01a"}}</script>
-  <script type="module" src="js/app-b.js?v=2026-12-01a"></script>
+  <script type="importmap">{"imports": {"./js/rules-b.js": "./js/rules-b.js?v=2026-12-04a", "./js/ai-b.js": "./js/ai-b.js?v=2026-12-04a", "./js/cards-b.js": "./js/cards-b.js?v=2026-12-04a", "./js/net.js": "./js/net.js?v=2026-12-04a", "./js/pool-b.js": "./js/pool-b.js?v=2026-12-04a"}}</script>
+  <script type="module" src="js/app-b.js?v=2026-12-04a"></script>
 </head>
 <body>
   <header id="top">
@@ -21,6 +21,10 @@
       <button data-act="mode" data-mode="computer">Computer</button>
       <button data-act="mode" data-mode="local">Same screen</button>
       <button data-act="mode" data-mode="friend">Friend online</button>
+    </div>
+    <div class="modes" id="sets" role="group" aria-label="Cards for new contests">
+      <button data-act="set" data-set="test">Test cards</button>
+      <button data-act="set" data-set="pool">Card pool</button>
     </div>
     <div class="modes" id="stages" role="group" aria-label="Binders for new contests">
       <button data-act="stage" data-stage="early">Early</button>

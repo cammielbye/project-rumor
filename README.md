@@ -27,6 +27,13 @@ Since Dec 1 the table's cards wear the framework set's look: pixel art, a 2 mm c
 `python3 tools/cards/pixel/table_art.py`: cards whose names are in the 100-card pool reuse that card's scene, the nine
 others have their own, and each back shows the place when the table card's own force is used. The 24 test cards have
 no rarity of their own, so the border follows front pips (1 common, 2 uncommon, 3 rare, 4 pinnacle): Claude's placeholder.
+Since Dec 4 a switch at the top ("Test cards" / "Card pool") picks the cards for the next contest. The test cards stay
+the default. The card pool is the 100-card pool's 86 landscapes (`branch-b/js/pool-b.js`, made from
+`data/cards-branch-b.json` by `python3 tools/cards/branchb_table_pool.py`; run it again after the pool changes), with the
+Framework Set's art (`branch-b/img/pixel/`) and real rarities; binders are 24 cards drawn by stage. The pool's forces are
+read from their back text (`POOL_TEXTS` in `rules-b.js`), so Cam's own cards can drop in with known texts; a text the
+engine doesn't know still flips its card and says so in the log (for now the void forces and "Split every world"). The
+14 meta cards are blank and stay out of binders. `SET=pool node scripts/sim-branch-b.mjs 120` runs the pool's three stages.
 The claude.ai copy ("Branch B table") is republished from `branch-b/` after each change, images included.
 
 **Branch B card pool (Nov 23).** `data/cards-branch-b.json` is the sixth pass (the last 100-card pool) under Branch

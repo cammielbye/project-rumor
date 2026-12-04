@@ -194,5 +194,78 @@ ok(R.pointsOfPips(["water", "water", "water"]) === 0, "three water score nothing
   ok(s.phase === "over", "the second force resolves on its own and the contest ends");
 }
 
+
+// ---------------------------------------------------------------- the 100-card pool (Dec 4)
+{
+  R.useSet("pool");
+  ok(R.CARDS.length === 86 && R.CARDS.every((c) => c.pool), "the pool's 86 landscapes, no meta cards");
+  ok(R.CARDS.filter((c) => c.away).length === 8, "the cycle of eight blockers");
+  ok(R.CARDS.find((c) => c.n === "Origin").r === "S" && R.CARDS.find((c) => c.n === "Glacier").r === "C", "real rarities");
+  for (const st of R.STAGES) {
+    const b = R.binderFor(st);
+    ok(b.length === 24 && new Set(b).size === 24, `${st} pool binder: 24 different cards`);
+    const big = b.filter((i) => R.CARDS[i].p.length >= 3).length;
+    if (st === "early") ok(big === 0, "early pool binder: only 1- and 2-pip cards");
+    if (st === "mid") ok(big === 1, "mid pool binder: one 3-pip card");
+  }
+  const g = R.newGame(0, R.NAMES, "mid", "pool");
+  ok(g.set === "pool" && g.P[0].void.length === 0, "a pool contest names its set and has voids");
+  ok(R.pointsOfPips(["earth|fire", "water", "water", "air"]) === 0, "an either-or pip stands for one element, not both");
+  ok(R.pointsOfPips(["earth|fire", "water", "fire", "air"]) === 1, "either-or pip counts as earth");
+  ok(R.pointsOfPips(["water|air", "water", "water", "water"]) === 1, "either-or pip counts as water");
+}
+// pool forces read from their text
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  s.P[0].binder = R.CARDS.map((c) => c.i); s.P[1].binder = R.CARDS.map((c) => c.i);
+  const lavaField = put(s, 0, "Lava Field"); // Scorch: Remove a common permanence.
+  const opp = put(s, 1, "Shoal");
+  R.beginForce(s, 0, lavaField);
+  R.pick(s, { t: "card", id: opp });
+  ok(!s.inst[opp] && s.P[1].void.includes(ci("Shoal")), "Remove a common permanence: to its owner's void");
+}
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  const bed = put(s, 0, "Bedrock"); // No common forces until your next turn.
+  const theirs = put(s, 1, "Glacier");
+  R.beginForce(s, 0, bed);
+  R.endTurn(s);
+  ok(!R.canUseForce(s, 1, theirs), "No common forces: the opponent can't use a common force");
+  R.endTurn(s);
+  const mine = put(s, 0, "Glacier");
+  ok(R.canUseForce(s, 0, mine), "the ban ends at its owner's next turn");
+}
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  const cav = put(s, 1, "Cavern", "new", true); // flipped: This world ignores your opponent's forces.
+  const lava = put(s, 0, "Lava Field");
+  R.beginForce(s, 0, lava);
+  ok(!R.choices(s) || !R.choices(s).opts.some((o) => o.id === cav), "a shielded world ignores the opponent's forces, itself included");
+}
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  const ash = put(s, 0, "Ashfield"); // One of your permanences becomes fire.
+  const sh = put(s, 0, "Shoal", 0);
+  R.beginForce(s, 0, ash);
+  R.pick(s, { t: "card", id: sh });
+  ok(R.pipsOf(s, sh).join() === "fire", "becomes fire while the card that did it stays flipped");
+}
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  s.P[0].binder = [ci("Shoal"), ci("Lava Flow")];
+  const fl = put(s, 0, "Flint"); // Play another fire permanence this turn.
+  R.beginForce(s, 0, fl);
+  ok(R.play(s, 0, ci("Shoal"), "new"), "first landscape as usual");
+  ok(R.legalPlays(s, 0).every((m) => R.CARDS[m.ci].p.includes("fire")) && R.legalPlays(s, 0).length > 0, "the extra play must be fire");
+}
+{
+  const s = R.newGame(0, R.NAMES, "late", "pool");
+  const tp = put(s, 0, "Tide Pool"); // a void force the table doesn't do yet
+  ok(R.CARDS[ci("Tide Pool")].unread && R.beginForce(s, 0, tp) && s.inst[tp].f, "an unread force still flips its card");
+  ok(s.log.some((l) => /isn't on the table yet/.test(l.text)), "and says so in the log");
+}
+R.useSet("test");
+ok(R.CARDS.length === 24 && R.CARDS[0].n === "Spring", "back to the test cards");
+
 console.log(`${n - fails}/${n} checks pass`);
 process.exit(fails ? 1 : 0);

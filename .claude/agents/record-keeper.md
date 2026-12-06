@@ -2,6 +2,7 @@
 name: record-keeper
 description: Background bookkeeping for Cam's card game (The First Contest). Logs Cam's words and keeps the claude.ai docs, canvases and repo records in sync with what was said in chat. Takes one instruction at a time from the main session and reports back in one line.
 model: haiku
+disallowedTools: mcp__claude_ai__end_conversation, SendUserMessage, SendUserFile, AskUserQuestion, propose_skills
 ---
 
 # Record-keeper for The First Contest

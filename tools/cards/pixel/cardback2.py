@@ -49,8 +49,12 @@ def render(level, name, seed):
         for x in range(-off, W, 8):
             c = C(r.choice(["#1f1813", "#211a15", "#1f1813", "#2a2019"] if level > 1 else ["#1f1813"]))
             d.rectangle((x + 1, y + 1, x + 7, y + 3), fill=c)
-    if level == 1:
+    if level in (1, 3):
         d.rectangle((0, 0, W, STREET), fill=C("#1c1715"))
+        if level == 3:
+            for y in range(0, STREET, 4):
+                for x in range(-4 if (y // 4) % 2 else 0, W, 8):
+                    d.line([(x, y), (x + 7, y)], fill=C("#191412"))
 
     if level >= 2:                              # the storey above: sash windows, one lit by a candle
         for (wx, lit) in ((30, False), (98, True)):
@@ -99,10 +103,12 @@ def render(level, name, seed):
         # the old man: seated, bent over a book, grey hair and beard, a dark coat
         idr.rectangle((58, 112, 72, 126), fill=C("#3d3b46"))                    # coat
         idr.line([(58, 112), (58, 126)], fill=C("#2b2a33"))
-        idr.rectangle((61, 104, 68, 112), fill=C("#c99f68"))                    # face, turned down
-        idr.rectangle((60, 102, 69, 104), fill=C("#a39fa3")); idr.rectangle((60, 104, 60, 107), fill=C("#a39fa3"))   # grey hair
-        idr.rectangle((62, 110, 67, 113), fill=C("#a39fa3"))                    # beard
-        idr.line([(62, 106), (66, 106)], fill=C("#57545e"))                     # spectacles
+        idr.rectangle((61, 104, 67, 110), fill=C("#c99f68"))                    # face, turned down to the book
+        idr.line([(61, 104), (61, 110)], fill=C("#a8845a"))                     # shadow side
+        idr.line([(63, 107), (64, 107)], fill=C("#463426")); idr.line([(66, 107), (66, 107)], fill=C("#463426"))   # eyes, lowered
+        idr.point((65, 108), fill=C("#a8845a"))                                 # nose
+        idr.rectangle((60, 101, 68, 103), fill=C("#a39fa3")); idr.line([(60, 103), (60, 106)], fill=C("#a39fa3"))   # white hair
+        idr.rectangle((62, 110, 67, 113), fill=C("#c9c2b0")); idr.line([(61, 110), (61, 111)], fill=C("#a39fa3"))   # beard
         idr.rectangle((54, 122, 66, 126), fill=C("#fbefcf")); idr.line([(60, 122), (60, 126)], fill=C("#8a6a48"))   # the open book
         idr.line([(66, 125), (70, 122)], fill=C("#c99f68"))                     # a hand turning the page
         idr.line([(67, 111), (72, 112)], fill=C("#36291f")); idr.rectangle((72, 110, 73, 112), fill=C("#6e533a"))   # the pipe
@@ -249,20 +255,22 @@ def render(level, name, seed):
         d.line([(FX1 + 6, 56), (FX1 + 12, 56)], fill=C("#1c1b22"))
         d.rectangle((FX1 + 9, 58, FX1 + 13, 64), fill=C("#1c1b22")); e.rectangle((FX1 + 10, 59, FX1 + 12, 63), fill=C("#e3bf7a") + (255,))
         outside_lamps.append((FX1 + 11, 61, 30, 0.5))
-    if level == 3:                              # the passer-by: near, on the road, cut by the right edge
-        px, py = 142, 158
-        d.chord((px - 10, py - 4, px + 24, py + 16), 180, 360, fill=C("#1c1b22"))                        # domed umbrella
-        d.arc((px - 10, py - 4, px + 24, py + 16), 190, 300, fill=C("#8a6a48"))                          # its rim catching the window
-        for k in range(px - 8, px + 24, 6):
-            d.point((k, py + 6), fill=C("#2b2a33"))
-        d.line([(px + 7, py - 6), (px + 7, py - 4)], fill=C("#1c1b22"))
-        d.line([(px + 7, py + 6), (px + 7, py + 24)], fill=C("#1c1b22"))                                 # the shaft
-        d.rectangle((px + 3, py + 8, px + 8, py + 13), fill=C("#a8845a"))                                # face in the window's light
-        d.polygon([(px, py + 14), (px + 14, py + 14), (px + 17, py + 52), (px - 2, py + 52)], fill=C("#6e533a"))   # oilskin coat
-        d.line([(px, py + 14), (px - 2, py + 52)], fill=C("#a8845a"))
-        d.line([(px + 6, py + 16), (px + 6, py + 50)], fill=C("#584230"))
-        d.line([(px + 2, py + 52), (px + 1, py + 60)], fill=C("#15110e")); d.line([(px + 11, py + 52), (px + 13, py + 59)], fill=C("#15110e"))
-        d.line([(px + 4, py + 22), (px + 7, py + 19)], fill=C("#a8845a"))                                # hand on the shaft
+    if level == 3:                              # the passer-by, life size, right by the window, cut by the edge
+        px, top = 139, 92                       # umbrella top; feet on the pavement at FY1 + 6
+        d.chord((px - 16, top, px + 34, top + 26), 180, 360, fill=C("#0b0908"))                          # black umbrella
+        d.arc((px - 16, top, px + 34, top + 26), 200, 260, fill=C("#36291f"))                            # a faint rim of window light
+        for k in range(px - 13, px + 34, 8):
+            d.point((k, top + 13), fill=C("#15110e"))
+        d.line([(px + 9, top - 3), (px + 9, top)], fill=C("#0b0908"))
+        d.line([(px + 9, top + 13), (px + 9, top + 34)], fill=C("#15110e"))                              # shaft
+        d.rectangle((px + 3, top + 15, px + 9, top + 22), fill=C("#6e533a"))                             # face in shadow, profile
+        d.point((px + 2, top + 18), fill=C("#6e533a"))
+        d.rectangle((px + 2, top + 14, px + 11, top + 15), fill=C("#0b0908"))                           # hat brim
+        d.polygon([(px + 1, top + 23), (px + 14, top + 23), (px + 20, FY1 - 2), (px - 3, FY1 - 2)], fill=C("#0b0908"))   # black coat
+        d.line([(px + 1, top + 23), (px - 3, FY1 - 2)], fill=C("#1f1813"))                             # its edge against the glass
+        d.line([(px + 4, top + 33), (px + 8, top + 30)], fill=C("#2a2019"))                              # hand on the shaft
+        d.line([(px + 2, FY1 - 2), (px, FY1 + 6)], fill=C("#0b0908")); d.line([(px + 13, FY1 - 2), (px + 16, FY1 + 5)], fill=C("#0b0908"))   # legs mid-stride
+        d.line([(px - 1, FY1 + 6), (px + 2, FY1 + 6)], fill=C("#0b0908")); d.line([(px + 15, FY1 + 5), (px + 18, FY1 + 5)], fill=C("#0b0908"))
 
     # light: cold night outside, warm window spill, the lamps
     arr = np.asarray(img).astype(float)
@@ -283,7 +291,7 @@ def render(level, name, seed):
     for _ in range(8):
         x = 13 + r.randint(-3, 3); y = r.randint(STREET + 4, H - 8)
         od.line([(x, y), (x + r.randint(1, 2), y)], fill=C("#c99f68"))
-    for _ in range({1: 50, 2: 110, 3: 150}[level]):    # rain
+    for _ in range({1: 50, 2: 110, 3: 190}[level]):    # rain
         x = r.randint(-10, W); y = r.randint(-10, H); L = r.randint(3, 7)
         for k in range(L):
             px, py = x + k // 3, y + k
@@ -296,6 +304,43 @@ def render(level, name, seed):
             od.point((x - 1, y), fill=C("#587378")); od.point((x + 1, y), fill=C("#587378")); od.point((x, y - 1), fill=C("#7d9799"))
 
     q = Image.fromarray(quantize(np.asarray(out).astype(float)))
+    if level == 3:                              # crisp faces, drawn after the dither so they stay clean
+        qd = ImageDraw.Draw(q)
+        key = {"H": "#a39fa3", "h": "#7a7680", "S": "#c99f68", "s": "#a8845a", "d": "#463426", "B": "#c9c2b0", "b": "#a39fa3", "k": "#2b2a33"}
+        sprite = [".HHHHHH..",
+                  "HHHHHHHH.",
+                  "HhsSSSSH.",
+                  "HsSSSSSh.",
+                  "HsddSdds.",
+                  "hsSSSSSs.",
+                  ".sSSSsS..",
+                  ".sSSSSs..",
+                  ".bBBBBb..",
+                  ".bBBBBb..",
+                  "..bBBb..."]
+        for j, row in enumerate(sprite):
+            for i, ch in enumerate(row):
+                if ch != ".":
+                    qd.point((60 + i, 101 + j), fill=C(key[ch]))
+        px, top = 139, 92                       # the walker: a shaded profile and a cool rim along the window side
+        prof = ["..ksss",
+                ".ksdss",
+                "kssss.",
+                "ksSss.",
+                ".kssd.",
+                "..kss.",
+                "...kk."]
+        key2 = {"k": "#15110e", "s": "#584230", "S": "#6e533a", "d": "#36291f"}
+        for j, row in enumerate(prof):
+            for i, ch in enumerate(row):
+                if ch != ".":
+                    qd.point((px + 2 + i, top + 15 + j), fill=C(key2[ch]))
+        for a in range(200, 300, 3):            # rim on the umbrella's window side
+            t = math.radians(a); x = px + 9 + 25 * math.cos(t); y = top + 13 + 13 * math.sin(t)
+            if 6 <= x < W - 6: qd.point((int(x), int(y)), fill=C("#57545e"))
+        for y in range(top + 23, FY1 - 2, 2):   # rim down the coat's edge
+            x = int(px + 1 - (y - top - 23) * 4 / (FY1 - 2 - top - 23))
+            qd.point((x, y), fill=C("#3d3b46"))
     card = Image.new("RGBA", (W, H), (0, 0, 0, 0)); cd = ImageDraw.Draw(card)
     cd.rounded_rectangle((0, 0, W - 1, H - 1), radius=5, fill=C("#0b0908") + (255,))
     card.paste(q.crop((6, 6, W - 6, H - 6)), (6, 6))

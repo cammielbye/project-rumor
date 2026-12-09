@@ -1,13 +1,16 @@
 # Locked landscape art
 
-Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round (Dec 9): 19 more, including Bluff and Fumarole ("lock if its close"). Do not repaint these.
+Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round: 19 more, including Bluff and Fumarole ("lock if its close"). Third round: 13 more. Grove is the breeze version ("grove with breeze, no rain is good, lock"), which should be 010-grove.png. Do not repaint these.
 
 - 001 Glacier
 - 003 Lava Field
+- 004 Spire
 - 005 Tide Pool
+- 006 Stone Field
 - 007 Ashfield
 - 008 Summit
 - 009 Snowfield
+- 010 Grove
 - 011 Lava Flow
 - 012 Bluff
 - 013 Marsh
@@ -17,12 +20,15 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 020 Delta
 - 021 Hot Spring
 - 022 Cloud Forest
+- 023 Volcano
 - 025 Desert
 - 026 Mangrove
 - 027 Mud Pots
 - 028 Waterfall
+- 029 Cinder Cone
 - 031 Savanna
 - 032 Spring
+- 033 Mountain Range
 - 034 Fumarole
 - 035 Sky Isle
 - 036 Tidal Flat
@@ -30,6 +36,7 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 038 Obsidian
 - 039 Hidden Valley
 - 040 Deep Lake
+- 041 Plateau
 - 042 Lava Lake
 - 043 Twin Peaks
 - 044 Mirage
@@ -39,11 +46,15 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 049 Archipelago
 - 051 Misty Fjord
 - 052 Floodplain
+- 055 Lava Coast
+- 056 Lava Plain
 - 057 Sand Sea
 - 058 Cloud Sea
 - 059 Stone Towers
+- 060 High Desert
 - 062 Moor
 - 063 Cinder Field
+- 064 Peak
 - 065 Ice Sheet
 - 067 Badlands
 - 068 Wind Gap
@@ -53,6 +64,8 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 087 Meadow
 - 088 Cavern
 - 089 Dune
+- 090 Barrens
+- 091 Crater
 - 092 Ledge
 - 095 Hanging Valley
 - 096 Ocean

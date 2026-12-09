@@ -1,15 +1,21 @@
 # Locked landscape art
 
-Cam, Dec 9: "these are all either perfect or very close, close enough that I want to lock and move on". Do not repaint these.
+Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round (Dec 9): 19 more, including Bluff and Fumarole ("lock if its close"). Do not repaint these.
 
 - 001 Glacier
 - 003 Lava Field
+- 005 Tide Pool
 - 007 Ashfield
 - 008 Summit
 - 009 Snowfield
 - 011 Lava Flow
+- 012 Bluff
 - 013 Marsh
+- 015 Sea Stack
+- 018 Scrubland
 - 019 Wilderness
+- 020 Delta
+- 021 Hot Spring
 - 022 Cloud Forest
 - 025 Desert
 - 026 Mangrove
@@ -17,9 +23,11 @@ Cam, Dec 9: "these are all either perfect or very close, close enough that I wan
 - 028 Waterfall
 - 031 Savanna
 - 032 Spring
+- 034 Fumarole
 - 035 Sky Isle
 - 036 Tidal Flat
 - 037 Old Growth
+- 038 Obsidian
 - 039 Hidden Valley
 - 040 Deep Lake
 - 042 Lava Lake
@@ -27,15 +35,26 @@ Cam, Dec 9: "these are all either perfect or very close, close enough that I wan
 - 044 Mirage
 - 045 Caldera Lake
 - 047 Geyser Basin
+- 048 Red Canyon
+- 049 Archipelago
 - 051 Misty Fjord
+- 052 Floodplain
 - 057 Sand Sea
 - 058 Cloud Sea
+- 059 Stone Towers
 - 062 Moor
 - 063 Cinder Field
 - 065 Ice Sheet
+- 067 Badlands
+- 068 Wind Gap
+- 083 Ice Floe
 - 085 Fen
+- 086 Hill
 - 087 Meadow
+- 088 Cavern
 - 089 Dune
+- 092 Ledge
+- 095 Hanging Valley
 - 096 Ocean
 - 098 Core
 - 100 Origin

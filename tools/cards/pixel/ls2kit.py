@@ -458,7 +458,7 @@ def render_heightfield(hgt, us, vs, cx, cy, sx, sy, hk, cols, light=(-0.8, -0.35
     return canvas, cov, sh_px, h_px
 
 def mountain2(arr, rng, r, peak_x, peak_y, base_y, half_w, lit, shade, light_from=-1, mid=None, snow=None, snow_depth=0,
-              shoulders=3, rough=2.0, soft=True):
+              shoulders=3, rough=2.0, soft=True, crisp=False):
     """Like landscape2.mountain, but the outline is built from a main summit plus offset shoulders and notches,
     so ridgelines step and break instead of running straight."""
     prof = np.full(W, 1e9)
@@ -482,9 +482,12 @@ def mountain2(arr, rng, r, peak_x, peak_y, base_y, half_w, lit, shade, light_fro
     gx = np.gradient(rel, axis=1); gy = np.gradient(rel, axis=0)
     illum = -light_from * gx * 0.9 - gy * 0.25
     lit_c, shade_c = C(lit), C(shade); mid_c = C(mid) if mid else (lit_c + shade_c) / 2
-    t2 = gaussian_filter(np.clip(illum * 0.9 + 0.55, 0, 1), 1.4)[..., None]
-    base = np.where(t2 > 0.5, mix(mid_c, lit_c, np.clip((t2 - 0.5) * 2, 0, 1)), mix(shade_c, mid_c, np.clip(t2 * 2, 0, 1)))
-    base = base + noise2(rng, 2, 2)[..., None] * 4
+    t2 = gaussian_filter(np.clip(illum * 0.9 + 0.55, 0, 1), 1.4 if not crisp else 0.5)[..., None]
+    if crisp:
+        base = np.where(t2 > 0.62, lit_c, np.where(t2 > 0.4, mid_c, shade_c))
+    else:
+        base = np.where(t2 > 0.5, mix(mid_c, lit_c, np.clip((t2 - 0.5) * 2, 0, 1)), mix(shade_c, mid_c, np.clip(t2 * 2, 0, 1)))
+    base = base + noise2(rng, 2, 2)[..., None] * (4 if not crisp else 2)
     if snow:
         depth = snow_depth + gul2 * 5 + noise2(rng, 3, 2) * 3
         sl = ((YY - prof[None, :]) < depth) | ((gul2 > 0.45) & (YY < peak_y + (base_y - peak_y) * 0.45))
@@ -513,3 +516,64 @@ def cliff_shade(arr, rng, mask, lit, mid, shade, light_from=-1, strata=0.9, gull
     ledge = (np.abs(band - 0.95) < 0.05)
     col = np.where(ledge[..., None], mix(col, C(lit), 0.25), col)
     arr[mask] = col[mask]
+
+def facet_shade(arr, rng, mask, cols, cell=8.0, normal=(0.0, 0.0, 1.0), jitter=0.55, light=(-0.6, -0.6, 0.55), warp=1.2,
+                crack=None, crack_a=0.6, edge_lit=None, normal_fn=None, squash=1.0, inner=0.0):
+    """Crisp faceted rock: the mask is broken into irregular facets, each lit flat from its own tilted normal and
+    stepped onto a few palette tones. Returns (cell id, per-pixel shade)."""
+    from scipy.spatial import cKDTree
+    if not mask.any(): return None, None
+    ys, xs_ = np.nonzero(mask)
+    area = len(ys); n = max(3, int(area / (cell * cell)))
+    pick = rng.integers(0, area, n)
+    pts = np.stack([xs_[pick] + rng.uniform(-0.5, 0.5, n), (ys[pick] + rng.uniform(-0.5, 0.5, n)) * squash], -1)
+    wx = XX + gaussian_filter(rng.normal(size=(H, W)), 2) * warp * 3
+    wy = (YY + gaussian_filter(rng.normal(size=(H, W)), 2) * warp * 3) * squash
+    cid = cKDTree(pts).query(np.stack([wx.ravel(), wy.ravel()], -1))[1].reshape(H, W)
+    L = np.array(light, float); L /= np.linalg.norm(L)
+    base = np.array(normal, float)
+    nrm = np.zeros((n, 3))
+    for i in range(n):
+        b = normal_fn(pts[i, 0], pts[i, 1] / squash) if normal_fn else base
+        v = np.array(b, float) + rng.normal(0, jitter, 3) * np.array([1, 1, 0.3])
+        nrm[i] = v / (np.linalg.norm(v) + 1e-9)
+    sh = (nrm @ L)[cid]
+    if inner: sh = sh + noise2(rng, 2, 2) * inner
+    t = np.clip(sh * 0.5 + 0.5, 0, 0.999)
+    idx = (t * len(cols)).astype(int)
+    pal = np.array([C(c) for c in cols])
+    col = pal[np.clip(idx, 0, len(cols) - 1)]
+    arr[mask] = col[mask]
+    if crack is not None:
+        edge = mask & ((cid != np.roll(cid, 1, 0)) | (cid != np.roll(cid, 1, 1)))
+        arr[edge] = mix(arr[edge], C(crack), crack_a)
+    if edge_lit is not None:
+        e2 = mask & (cid != np.roll(cid, 1, 0)) & (sh > 0.3)
+        arr[e2] = mix(arr[e2], C(edge_lit), 0.5)
+    return cid, sh
+
+def profile_relief(arr, rng, prof, lit, mid, shade, light_from=-1, snow=None, snow_depth=4, crisp=True, mask=None, gully=1.0,
+                   ymax=None):
+    """Mountain-style relief under any skyline: faces turn toward or away from the light with the skyline's own slopes,
+    cut by spurs and couloirs; crisp three-tone like Glacier and Summit."""
+    m = below(prof) if mask is None else mask
+    if ymax is not None: m &= YY <= ymax
+    sm = gaussian_filter(prof, 3)
+    rel = -np.tile(sm, (H, 1)) * 0.9
+    gul = 1 - np.abs(noise2(rng, 7, 3))
+    stretch = Image.fromarray(((gul + 1) * 100).clip(0, 255).astype(np.uint8)).resize((W, H * 3)).crop((0, 0, W, H))
+    gul2 = np.asarray(stretch) / 100 - 1
+    rel = gaussian_filter(rel + (gul * 6 + gul2 * 5) * gully + noise2(rng, 2.5, 2) * 1.0, 0.7)
+    gx = np.gradient(rel, axis=1); gy = np.gradient(rel, axis=0)
+    illum = -light_from * gx * 0.9 - gy * 0.25
+    t = np.clip(illum * 0.9 + 0.5, 0, 1)[..., None]
+    lc, mc, sc = C(lit), C(mid), C(shade)
+    if crisp: base = np.where(t > 0.62, lc, np.where(t > 0.4, mc, sc))
+    else: base = mix(sc, lc, t)
+    base = base + noise2(rng, 2, 2)[..., None] * 2
+    if snow:
+        depth = snow_depth + gul2 * 4 + noise2(rng, 3, 2) * 2
+        sl = ((YY - prof[None, :]) < depth) | ((gul2 > 0.5) & ((YY - prof[None, :]) < snow_depth * 4))
+        base = np.where(sl[..., None], np.where(t > 0.5, C(snow[0]), C(snow[1])), base)
+    arr[m] = base[m]
+    return m, t[..., 0]

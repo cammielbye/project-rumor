@@ -1,6 +1,6 @@
 # Locked landscape art
 
-Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round: 19 more, including Bluff and Fumarole ("lock if its close"). Third round: 13 more. Grove is the breeze version ("grove with breeze, no rain is good, lock"), which should be 010-grove.png. Do not repaint these.
+Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round: 19 more, including Bluff and Fumarole ("lock if its close"). Third round: 13 more. Grove is the breeze version ("grove with breeze, no rain is good, lock"), which should be 010-grove.png. Do not repaint these. Fourth round: 11 more. Grove is locked but still being fixed at Cam's request (trunks); Bedrock is on hold.
 
 - 001 Glacier
 - 003 Lava Field
@@ -14,18 +14,22 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 011 Lava Flow
 - 012 Bluff
 - 013 Marsh
+- 014 Steam Vent
 - 015 Sea Stack
+- 016 Flint
 - 018 Scrubland
 - 019 Wilderness
 - 020 Delta
 - 021 Hot Spring
 - 022 Cloud Forest
 - 023 Volcano
+- 024 Sea Cliff
 - 025 Desert
 - 026 Mangrove
 - 027 Mud Pots
 - 028 Waterfall
 - 029 Cinder Cone
+- 030 Canyon
 - 031 Savanna
 - 032 Spring
 - 033 Mountain Range
@@ -44,8 +48,10 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 047 Geyser Basin
 - 048 Red Canyon
 - 049 Archipelago
+- 050 Boiling Lake
 - 051 Misty Fjord
 - 052 Floodplain
+- 053 Smoking Hills
 - 055 Lava Coast
 - 056 Lava Plain
 - 057 Sand Sea
@@ -56,9 +62,11 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 063 Cinder Field
 - 064 Peak
 - 065 Ice Sheet
+- 066 Thicket
 - 067 Badlands
 - 068 Wind Gap
 - 083 Ice Floe
+- 084 Shoal
 - 085 Fen
 - 086 Hill
 - 087 Meadow
@@ -67,7 +75,10 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 090 Barrens
 - 091 Crater
 - 092 Ledge
+- 093 Ridge
+- 094 Eyrie
 - 095 Hanging Valley
 - 096 Ocean
+- 097 Pangaea
 - 098 Core
 - 100 Origin

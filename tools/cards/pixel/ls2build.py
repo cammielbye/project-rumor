@@ -19,8 +19,8 @@ def render(names, out):
         if n == "Grove":                            # the first approved Grove, kept as an alternate (Cam, Dec 9)
             import landscape2 as L2
             alt = L2.grove(); alt.save(out / f"{base}-alt_1x.png"); alt.resize((W * 2, H * 2), Image.NEAREST).save(out / f"{base}-alt.png")
-            from landscape2_set import _grove_breeze      # the lantern, no rain, a light breeze and flowers (Cam, Dec 9)
-            br = _grove_breeze(); br.save(out / f"{base}-breeze_1x.png"); br.resize((W * 2, H * 2), Image.NEAREST).save(out / f"{base}-breeze.png")
+            from landscape2_set import _grove_rain        # the rainy version, kept as an alternate (Cam, Dec 9)
+            rn = _grove_rain(); rn.save(out / f"{base}-rain_1x.png"); rn.resize((W * 2, H * 2), Image.NEAREST).save(out / f"{base}-rain.png")
     return ims
 
 def sheet(ims, path, cols=5):

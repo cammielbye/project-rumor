@@ -345,3 +345,55 @@ def ledges(arr, rng, tops, top_cols, face_cols, rim_col=None, rim_a=0.5, strata=
         if rim_col: rim(arr, top, rim_col, rim_a)
         masks.append(top)
     return masks
+
+def warped_gap(rng, n, box, warp=40, warp_y=16, squash=2.2, fine=6):
+    """Distance to the nearest seam between plates, with the plates domain-warped so seams wander (as in lava_field)."""
+    cells = rng.uniform([box[0], box[1]], [box[2], box[3]], (n, 2))
+    wx = XX + gaussian_filter(rng.normal(size=(H, W)), 5) * warp + gaussian_filter(rng.normal(size=(H, W)), 2.5) * fine
+    wy = YY + gaussian_filter(rng.normal(size=(H, W)), 5) * warp_y + gaussian_filter(rng.normal(size=(H, W)), 2.5) * fine * 0.4
+    d = np.sqrt((wx[..., None] - cells[:, 0]) ** 2 + ((wy[..., None] - cells[:, 1]) * squash) ** 2)
+    ds = np.sort(d, -1)
+    return ds[..., 1] - ds[..., 0], np.argmin(d, -1)
+
+def ground_polys(rng, hz, spacing=0.25, K=30.0, warp=0.12, zmax=8.0, jitter=0.4):
+    """Polygons lying flat on the ground in true perspective (jittered grid in world space).
+    Returns (seam width in pixels, cell id, ground mask)."""
+    from scipy.spatial import cKDTree
+    g = YY > hz + 0.5
+    dy = np.maximum(YY - hz, 0.5)
+    z = K / dy; xw = (XX - W / 2) / dy
+    xw = xw + gaussian_filter(rng.normal(size=(H, W)), 3) * warp * spacing * 4 / np.maximum(dy, 1) * 8
+    zw = z + gaussian_filter(rng.normal(size=(H, W)), 3) * warp * spacing * 4 / np.maximum(dy, 1) * 8
+    zs = np.arange(K / 80, zmax, spacing); pts = []
+    for zz in zs:
+        xr = (W / 2) / max(K / zz, 0.5) + spacing * 2
+        for xx in np.arange(-xr, xr, spacing):
+            pts.append((xx + rng.uniform(-jitter, jitter) * spacing, zz + rng.uniform(-jitter, jitter) * spacing))
+    tree = cKDTree(np.array(pts))
+    q = np.stack([xw.ravel(), zw.ravel()], -1)
+    d, i = tree.query(q, k=2)
+    gap = ((d[:, 1] - d[:, 0]) * 0.5).reshape(H, W) * dy
+    return gap, i[:, 0].reshape(H, W), g
+
+def palm(arr, r, x, yb, h, lean=0.2, col="#0b0908", frond="#121a15", lit=None, nf=8, light_from=-1):
+    """A palm: a curving ringed trunk and drooping fronds with leaflets."""
+    tx, ty = float(x), float(yb)
+    for k in range(int(h)):
+        t = k / h
+        tx += lean * (0.4 + t * 1.6); ty -= 1
+        w = 2 if t < 0.6 else 1
+        for j in range(w):
+            if 0 <= int(tx) + j < W and 0 <= int(ty) < H: arr[int(ty), int(tx) + j] = C(col)
+    for f in range(nf):
+        a = -math.pi + (f + 0.5) / nf * math.pi + r.uniform(-0.15, 0.15)
+        L = h * r.uniform(0.38, 0.55); px, py = tx, ty
+        for j in range(int(L)):
+            u = j / L
+            px = tx + math.cos(a) * j; py = ty + math.sin(a) * j * 0.6 + (u ** 2) * L * 0.55
+            c = lit if (lit and math.cos(a) * light_from > 0 and r.random() < 0.6) else frond
+            if 0 <= int(px) < W and 0 <= int(py) < H: arr[int(py), int(px)] = C(c)
+            if j > 2 and j % 2 == 0:               # leaflets hanging off the rib
+                for q in (1, 2):
+                    qy = int(py) + q
+                    if 0 <= int(px) < W and 0 <= qy < H: arr[qy, int(px)] = C(frond)
+    if 0 <= int(tx) < W and 0 <= int(ty) < H: arr[int(ty), int(tx)] = C(frond)

@@ -16,6 +16,9 @@ def render(names, out):
         base = f"{NO[n]:03d}-{slug(n)}"
         im.save(out / f"{base}_1x.png"); big = im.resize((W * 2, H * 2), Image.NEAREST); big.save(out / f"{base}.png")
         ims.append((n, big)); print("ok", n, flush=True)
+        if n == "Grove":                            # the first approved Grove, kept as an alternate (Cam, Dec 9)
+            import landscape2 as L2
+            alt = L2.grove(); alt.save(out / f"{base}-alt_1x.png"); alt.resize((W * 2, H * 2), Image.NEAREST).save(out / f"{base}-alt.png")
     return ims
 
 def sheet(ims, path, cols=5):

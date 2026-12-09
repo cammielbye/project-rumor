@@ -397,3 +397,119 @@ def palm(arr, r, x, yb, h, lean=0.2, col="#0b0908", frond="#121a15", lit=None, n
                     qy = int(py) + q
                     if 0 <= int(px) < W and 0 <= qy < H: arr[qy, int(px)] = C(frond)
     if 0 <= int(tx) < W and 0 <= int(ty) < H: arr[int(ty), int(tx)] = C(frond)
+
+def poly_mask(pts, smooth=0.0, rng=None, rough=0.0):
+    """Filled polygon as a mask (drawn at 4x then reduced), optionally rounded and roughened."""
+    im = Image.new("L", (W * 4, H * 4), 0)
+    ImageDraw.Draw(im).polygon([(x * 4, y * 4) for x, y in pts], fill=255)
+    a = np.asarray(im.resize((W, H), Image.BILINEAR)) / 255.0
+    if smooth: a = gaussian_filter(a, smooth)
+    if rough and rng is not None: a = a + noise2(rng, 1.5, 2) * rough
+    return a > 0.5
+
+def curve_mask(pts, widths, smooth=0.6):
+    """A smooth thick curve through pts with per-point widths (pixels), drawn at 4x for natural edges."""
+    im = Image.new("L", (W * 4, H * 4), 0); d = ImageDraw.Draw(im)
+    for (x0, y0), (x1, y1), w0, w1 in zip(pts[:-1], pts[1:], widths[:-1], widths[1:]):
+        w = max(1, int(round((w0 + w1) / 2 * 4)))
+        d.line([(x0 * 4, y0 * 4), (x1 * 4, y1 * 4)], fill=255, width=w)
+        rr = w / 2; d.ellipse([x1 * 4 - rr, y1 * 4 - rr, x1 * 4 + rr, y1 * 4 + rr], fill=255)
+    a = np.asarray(im.resize((W, H), Image.BILINEAR)) / 255.0
+    return gaussian_filter(a, smooth) > 0.45
+
+def wander(r, x0, y0, x1, y1, n=60, amp=6.0, freq=2.0, ph=None):
+    """Points along a wandering line from (x0,y0) to (x1,y1)."""
+    ph = r.uniform(0, 6.28) if ph is None else ph
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        nx, ny = -(y1 - y0), (x1 - x0); L = math.hypot(nx, ny) + 1e-9
+        o = math.sin(t * math.pi * freq + ph) * amp * math.sin(t * math.pi) + math.sin(t * 13 + ph * 2) * amp * 0.15
+        out.append((x0 + (x1 - x0) * t + nx / L * o, y0 + (y1 - y0) * t + ny / L * o))
+    return out
+
+def render_heightfield(hgt, us, vs, cx, cy, sx, sy, hk, cols, light=(-0.8, -0.35, 0.6), persp=0.12, shadow=True,
+                       extra=None):
+    """Paint a ground height field (rows vs far-to-near, cols us) onto the screen, far rows first.
+    cols: function(h, shade, U, V) -> rgb array. Returns (rgb canvas, coverage mask, shade at pixel, h at pixel)."""
+    du = us[1] - us[0]; dv = vs[1] - vs[0]
+    gv, gu = np.gradient(hgt, dv, du)
+    L = np.array(light, float); L /= np.linalg.norm(L)
+    nrm = np.sqrt(gu ** 2 + gv ** 2 + 1)
+    shade = (-gu * L[0] - gv * L[1] + L[2]) / nrm
+    if shadow:                                      # march toward the light across the field
+        lit = np.ones_like(hgt, bool); tanel = L[2] / math.hypot(L[0], L[1])
+        stepu, stepv = -L[0] / math.hypot(L[0], L[1]), -L[1] / math.hypot(L[0], L[1])
+        for k in range(1, 60):
+            su = int(round(stepu * k * 0.02 / du)); sv = int(round(stepv * k * 0.02 / dv))
+            sh = np.roll(np.roll(hgt, -sv, 0), -su, 1)
+            lit &= ~(sh > hgt + k * 0.02 * tanel)
+        shade = np.where(lit, shade, shade * 0.25 - 0.1)
+    U, V = np.meshgrid(us, vs)
+    col = cols(hgt, shade, U, V)
+    s = 1 + V * persp
+    X = np.round(cx + U * sx * s).astype(int); Y = np.round(cy + V * sy * s - hgt * hk * s).astype(int)
+    canvas = np.zeros((H, W, 3)); cov = np.zeros((H, W), bool); sh_px = np.zeros((H, W)); h_px = np.zeros((H, W))
+    ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+    for i in range(len(vs)):                        # far to near: nearer rows overwrite
+        m = ok[i]
+        canvas[Y[i, m], X[i, m]] = col[i, m]; cov[Y[i, m], X[i, m]] = True
+        sh_px[Y[i, m], X[i, m]] = shade[i, m]; h_px[Y[i, m], X[i, m]] = hgt[i, m]
+    return canvas, cov, sh_px, h_px
+
+def mountain2(arr, rng, r, peak_x, peak_y, base_y, half_w, lit, shade, light_from=-1, mid=None, snow=None, snow_depth=0,
+              shoulders=3, rough=2.0, soft=True):
+    """Like landscape2.mountain, but the outline is built from a main summit plus offset shoulders and notches,
+    so ridgelines step and break instead of running straight."""
+    prof = np.full(W, 1e9)
+    cones = [(peak_x, peak_y, half_w, 1.0)]
+    for i in range(shoulders):
+        side = r.choice((-1, 1)); dx = side * half_w * r.uniform(0.25, 0.7)
+        cones.append((peak_x + dx, peak_y + abs(dx) * (base_y - peak_y) / half_w * r.uniform(0.45, 0.85), half_w * r.uniform(0.35, 0.6),
+                      r.uniform(0.9, 1.4)))
+    for cx, cy, hw, p in cones:
+        k = (base_y - peak_y) / half_w
+        prof = np.minimum(prof, cy + (np.abs(xs - cx) * k) ** p / max(1e-6, k ** (p - 1)) if p != 1 else cy + np.abs(xs - cx) * k)
+    prof += noise1(rng, W, ((14, rough * 1.4), (6, rough * 0.8), (3, rough * 0.35))) * np.clip(np.abs(xs - peak_x) / 6, 0.3, 1.5)
+    m = below(prof) & (YY <= base_y + 40)
+    rel = -np.abs(XX - peak_x) * 0.6
+    gul = 1 - np.abs(noise2(rng, 7, 3))
+    stretch = Image.fromarray(((gul + 1) * 100).clip(0, 255).astype(np.uint8)).resize((W, H * 3)).crop((0, 0, W, H))
+    gul2 = np.asarray(stretch) / 100 - 1
+    for cx, cy, hw, p in cones[1:]:
+        rel = rel + np.clip(1 - np.abs(XX - cx) / hw, 0, 1) * 6
+    rel = gaussian_filter(rel + gul * 6 + gul2 * 5 + noise2(rng, 2.5, 2) * 1.0, 0.8)
+    gx = np.gradient(rel, axis=1); gy = np.gradient(rel, axis=0)
+    illum = -light_from * gx * 0.9 - gy * 0.25
+    lit_c, shade_c = C(lit), C(shade); mid_c = C(mid) if mid else (lit_c + shade_c) / 2
+    t2 = gaussian_filter(np.clip(illum * 0.9 + 0.55, 0, 1), 1.4)[..., None]
+    base = np.where(t2 > 0.5, mix(mid_c, lit_c, np.clip((t2 - 0.5) * 2, 0, 1)), mix(shade_c, mid_c, np.clip(t2 * 2, 0, 1)))
+    base = base + noise2(rng, 2, 2)[..., None] * 4
+    if snow:
+        depth = snow_depth + gul2 * 5 + noise2(rng, 3, 2) * 3
+        sl = ((YY - prof[None, :]) < depth) | ((gul2 > 0.45) & (YY < peak_y + (base_y - peak_y) * 0.45))
+        sl &= YY < peak_y + (base_y - peak_y) * 0.62
+        sc = np.where(t2 > 0.5, C(snow[0]), C(snow[1]))
+        base = np.where(sl[..., None], sc, base)
+    arr[m] = base[m]
+    return prof, m
+
+def cliff_shade(arr, rng, mask, lit, mid, shade, light_from=-1, strata=0.9, gully=1.0, tex=3, round_edge=2.5, **_):
+    """Rock faces without blotches: light falls off across the face, strata run in warped bands, gullies run down it."""
+    if not mask.any(): return
+    idx = np.where(mask, XX, np.nan)
+    with np.errstate(all="ignore"):
+        lo = np.nanmin(idx, 1); hi = np.nanmax(idx, 1)
+    lo = np.nan_to_num(lo, nan=0)[:, None]; hi = np.nan_to_num(hi, nan=W)[:, None]
+    u = np.clip((XX - lo) / np.maximum(hi - lo, 1), 0, 1)
+    across = (0.5 - u) * (-light_from)
+    edge = np.clip(distance_transform_edt(mask) / round_edge, 0, 1)
+    band = np.sin(YY * strata + anoise(rng, 28, 3, 2) * 1.6)
+    step = np.round(band * 1.5) / 1.5
+    gul = anoise(rng, 1.8, 12, 2)
+    t = np.clip(0.5 + across * 0.55 + step * 0.08 + gul * 0.1 * gully + noise2(rng, 2, 2) * 0.03 - (1 - edge) * 0.08, 0, 1)
+    col = ramp(t, [shade, mid, lit])
+    col = col + noise2(rng, 1.5, 1)[..., None] * tex
+    ledge = (np.abs(band - 0.95) < 0.05)
+    col = np.where(ledge[..., None], mix(col, C(lit), 0.25), col)
+    arr[mask] = col[mask]

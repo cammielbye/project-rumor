@@ -1888,6 +1888,44 @@ def smoking_hills(seed=71):
     def post(img): specks(img, r, 20, ["#57545e", "#7a7680"], area=(0, 0, W, 90), drift=1)
     return done(arr, warm, cool=(0.82, 0.82, 0.92), tint=(0.9, 0.5, 0.3), emit=emit, post=post)
 
+def _rockdetail(arr, rng, r, m, dep, n_streak=18, snow_to=24, fans=True, rib_a=0.25):
+    """Mid-ground mountain detail: layered ledges, lit buttress edges, crags, old snow and water streaks down the gullies, scree fans below."""
+    band = np.sin((YY - XX * 0.35) * 0.8 + anoise(rng, 14, 3, 2) * 2.5)
+    ledge = m & (band > 0.9) & (dep > 3)
+    arr[ledge] = mix(arr[ledge], C("#a39fa3"), 0.3)
+    und = np.roll(ledge, 1, 0) & m & ~ledge
+    arr[und] = mix(arr[und], C("#15110e"), 0.35)
+    vs = gaussian_filter(rng.normal(size=(H, W)), (5, 1.8)); vs /= vs.std()
+    rib = m & (vs > 0.9) & (dep > 2) & (anoise(rng, 4, 3, 2) > -0.2)
+    le = rib & ~np.roll(rib, 1, 1)
+    arr[le] = mix(arr[le], C("#cfdbe2"), rib_a)
+    se = rib & ~np.roll(rib, -1, 1)
+    arr[se] = mix(arr[se], C("#15110e"), rib_a * 1.6)
+    ys_, xs_ = np.nonzero(m & (dep > 2) & (dep < 45))
+    if not len(ys_): return
+    for _ in range(26):                             # small crags, dark with a lit lip
+        q = r.randrange(len(ys_)); cx, cy = xs_[q], ys_[q]
+        b = blob(rng, cx, cy, r.uniform(0.8, 1.8), r.uniform(0.5, 1.0), 0.3, 1.2) & m
+        arr[b] = mix(arr[b], C("#1c1b22"), 0.6); arr[b & ~np.roll(b, 1, 0)] = mix(arr[b & ~np.roll(b, 1, 0)], C("#a39fa3"), 0.5)
+    for _ in range(n_streak):                       # old snow lying in the upper gullies, water streaks below, scree fanning out at the foot
+        q = r.randrange(len(ys_)); x, y = float(xs_[q]), float(ys_[q])
+        L = r.randint(6, 18)
+        for kk in range(L):
+            x += r.uniform(-0.35, 0.35); y += 1
+            xi, yi = int(round(x)), int(y)
+            if not (0 <= xi < W and yi < H and m[yi, xi]): break
+            if dep[yi, xi] < snow_to and kk < L * 0.6:
+                arr[yi, xi] = mix(arr[yi, xi], C("#cfdbe2"), 0.55)
+            else:
+                arr[yi, xi] = mix(arr[yi, xi], C("#7a7680"), 0.35)
+        if fans:
+            fl = r.randint(3, 7)
+            for j in range(fl):
+                for dx in range(-int(j * 0.6), int(j * 0.6) + 1):
+                    xi, yi = int(round(x)) + dx, int(y) + j
+                    if 0 <= xi < W and yi < H and m[yi, xi] and r.random() < 0.6:
+                        arr[yi, xi] = mix(arr[yi, xi], C(r.choice(("#7a7680", "#57545e"))), 0.45)
+
 def highlands(seed=72):
     """Glencoe-like: one great steep pyramid of a mountain under a brooding sky, mist on its shoulders, a river winding across the russet moor to a small white cottage with a lit window."""
     rng, r = rngs(seed)
@@ -1925,6 +1963,8 @@ def highlands(seed=72):
             arr[yi, xi] = mix(arr[yi, xi], C("#15110e"), 0.65)
             if r.random() < 0.5: arr[yi, xi + 1] = mix(arr[yi, xi + 1], C("#1c1b22"), 0.35)
             if k > 8 and r.random() < 0.15: arr[yi, xi - 1] = mix(arr[yi, xi - 1], C("#a39fa3"), 0.4)
+    rng_d, r_d = rngs(seed + 300)                  # rock detail on its own random stream
+    _rockdetail(arr, rng_d, r_d, m & ~below(hz), dep, n_streak=22, snow_to=26)
     lower = m & (dep > 26 + anoise(rng, 6, 2, 2) * 8)                          # grass and scree on the lower slopes
     arr[lower] = mix(arr, ramp(np.clip(t * 0.6 + 0.2 + noise2(rng, 2, 2) * 0.08, 0, 1), ["#1f2e25", "#36291f", "#584230", "#6e533a"]), 0.6)[lower]
     scree = lower & (vs > 1.4)
@@ -1942,7 +1982,7 @@ def highlands(seed=72):
         px_.append(pts_[-1][0]); py2.append(pts_[-1][1])
         pr = np.interp(xs, px_, py2, left=999, right=999) + _kinked(r, 0, 0, seg=(2, 5), jit=0.8, amp=0.9)
         wm, wt = profile_relief(np.zeros_like(arr), rng, pr, "#ffffff", "#808080", "#000000", light_from=-1, crisp=False, gully=1.2)
-        foot = 93 + noise1(rng, W, ((8, 2.5), (3, 1))) + (np.clip(44 - xs, 0, None) if side < 0 else np.clip(xs - 112, 0, None)) * 0.35
+        foot = 93 + noise1(rng, W, ((8, 2.5), (3, 1))) + (np.clip(44 - xs, 0, None) if side < 0 else np.clip(xs - 108, 0, None)) * 0.35
         wm &= YY < foot[None, :]
         wt = gaussian_filter(wt, 1.2)
         wd = YY - pr[None, :]
@@ -1955,10 +1995,11 @@ def highlands(seed=72):
         arr[crag] = ramp(np.clip(0.35 + (wt[crag] - 0.5) * 1.0, 0, 1), ["#1c1b22", "#2b2a33", "#3d3b46", "#57545e"])
         gq = wm & (vs_ < -1.3) & (wd > 4)
         arr[gq] = mix(arr[gq], C("#0b0908"), 0.45)
+        _rockdetail(arr, rng_d, r_d, wm & (wd > 1), wd, n_streak=5, snow_to=0, fans=True, rib_a=0.15)
         rim(arr, wm, "#a39fa3", 0.5)
         return wm
     wallL = wall([(-6, 34), (4, 38), (12, 46), (18, 50), (24, 60), (30, 66), (34, 76), (40, 84), (46, 92), (52, 100)], 0.05, -1)
-    wallR = wall([(106, 100), (112, 91), (117, 84), (121, 76), (125, 72), (129, 63), (134, 57), (139, 47), (145, 42), (150, 38)], 0.12, 1)
+    wallR = wall([(102, 100), (107, 92), (111, 85), (115, 78), (118, 70), (122, 64), (126, 56), (130, 50), (135, 42), (140, 36), (146, 31), (150, 28)], 0.12, 1)
     for mx, my, rx, ry, a_ in ((26, 58, 24, 4, 0.45),):
         mist = np.clip(1 - np.hypot((XX - mx) / rx, (YY - my) / ry), 0, 1) * np.clip(0.6 + anoise(rng, 6, 2, 2) * 0.5, 0, 1)
         arr[:] = mix(arr, C("#a39fa3"), (mist * a_)[..., None])
@@ -3315,7 +3356,7 @@ def core(seed=104):
     return done(arr, warm, cool=(0.72, 0.68, 0.72), tint=(1.0, 0.5, 0.28), emit=emit, post=post)
 
 def trade_winds(seed=105):
-    """From high above an ocean world: the trade winds drawn as they feel, great soft ribbons of warm and cool air sweeping in from the east, curling into eddies, and meeting in a bright seam of cloud at the equator."""
+    """From high above an open ocean: the winds drawn as they feel, a cold stream sweeping in from the east and a warm one from the west, braiding and shedding eddies where they meet, the coasts of two continents at the edges."""
     rng, r = rngs(seed)
     from scipy.ndimage import map_coordinates
     arr = np.zeros((H, W, 3)); arr[:] = C("#0b0908")
@@ -3331,35 +3372,46 @@ def trade_winds(seed=105):
     wa = gaussian_filter(rng.normal(size=(H, W)), 9); wa /= wa.std()
     wb = gaussian_filter(rng.normal(size=(H, W)), 9); wb /= wb.std()
     u = a + wa * 2.5; v = d + wb * 2.0
-    for ex, ey, rad, turn in ((112, 54, 14, 3.4), (34, 114, 16, -3.6), (124, 120, 12, -3.0), (64, 44, 10, 2.6)):
+    def fy(x, dd_):                                 # screen y of a point dd_ pixels in from the limb above x
+        return pcy - math.sqrt(max(R * R - (x - pcx) ** 2, 0)) + dd_
+    eds = [(14, 64, 9, 3.2), (38, 72, 11, -3.4), (62, 62, 10, 3.0), (88, 70, 12, -3.6), (112, 64, 10, 3.2), (134, 72, 9, -2.8),
+           (46, 40, 8, 2.6), (104, 104, 10, -3.0), (24, 108, 9, 2.8)]
+    for ex, edd, rad, turn in eds:                  # eddies peeling off the front where the two streams shear past each other
+        ey = fy(ex, edd)
         ea = math.atan2(ex - pcx, pcy - ey) * R; ed = R - math.hypot(ex - pcx, ey - pcy)
         du, dv = u - ea, v - ed
         th_ = turn * np.exp(-(du ** 2 + dv ** 2) / rad ** 2)
         u, v = ea + du * np.cos(th_) - dv * np.sin(th_), ed + du * np.sin(th_) + dv * np.cos(th_)
-    d_eq = 64 + 3 * np.sin(u / 50)
+    d_eq = 67 + 6 * np.sin(u / 28 + 0.6) + 2.5 * np.sin(u / 11 + 2)   # the meandering front between the two streams
     off = v - d_eq
     g = np.sign(off) * np.abs(off) ** 0.9
     c_ = 70.0
-    s = np.log(np.abs(g) + 2.5) - (u - 140) / c_               # constant along streamlines that sweep in from the east and run into the seam
+    north = off < 0
+    s = np.where(north, np.log(np.abs(g) + 2.5) - (u - 140) / c_,    # the cold stream sweeping in from the east
+                 np.log(np.abs(g) + 2.5) + (u + 10) / c_)            # the warm stream sweeping in from the west
     k = 6.0
-    phase = s * k + np.where(off < 0, 0.0, 1.7)
+    phase = s * k + np.where(north, 0.0, 1.7)
     bi = np.floor(phase / (2 * math.pi))
-    hsh = np.sin(bi * 12.9898 + np.where(off < 0, 3.1, 7.7)) * 43758.5453; hsh = hsh - np.floor(hsh)
-    ribbon = np.clip((np.sin(phase) - 0.05) * 1.3, 0, 1) ** 1.4      # soft-edged ribbons with dark ocean between
-    fade = np.clip(np.abs(off) / 6, 0, 1) * np.clip(d / 10, 0, 1) * np.clip(1 - np.abs(off) / 90, 0.25, 1)
-    warmc = ramp(np.clip(0.5 + wa * 0.15, 0, 1), ["#587378", "#a9bcbc", "#cfdbe2"])      # pale grey-teal streams beside the blue ones
-    coolc = ramp(np.clip(0.55 + wb * 0.15, 0, 1), ["#6f8ba3", "#7d9799", "#9fb6c8", "#a9bcbc"])
-    tintc = np.where((hsh < 0.42)[..., None], warmc, coolc)
+    hsh = np.sin(bi * 12.9898 + np.where(north, 3.1, 7.7)) * 43758.5453; hsh = hsh - np.floor(hsh)
+    ribbon = np.clip((np.sin(phase) - 0.05) * 1.3, 0, 1) ** 1.4
+    fade = np.clip(np.abs(off) / 2, 0, 1) * np.clip(d / 10, 0, 1) * np.clip(1 - np.abs(off) / 90, 0.25, 1)
+    coldc = ramp(np.clip(0.55 + wb * 0.15, 0, 1), ["#6f8ba3", "#9fb6c8", "#a9bcbc", "#cfdbe2"])          # pale ice-blue
+    warmc = mix(ramp(np.clip(0.5 + wa * 0.15, 0, 1), ["#587378", "#7d9799", "#86995f", "#a39fa3"]), C("#7d9799"), 0.35)  # soft sea-green, grey-gold
+    braid = (np.abs(off) < 11) & (np.sin(u * 0.22 + off * 0.45 + wa * 1.5) > 0.2)     # strands of each stream twisting into the other
+    use_cold = north ^ braid
+    tintc = np.where(use_cold[..., None], coldc, warmc)
+    coolc = coldc
     al = ribbon * fade * (0.5 + hsh * 0.25)
+    al = np.where(np.abs(off) < 11, np.maximum(al, (np.sin(u * 0.22 + off * 0.45 + wa * 1.5) * 0.5 + 0.5) * 0.35 * np.clip(d / 10, 0, 1)), al)
     arr[:] = np.where(planet[..., None], mix(arr, tintc, al[..., None]), arr)
     core = planet & (ribbon > 0.75) & (fade > 0.5) & (anoise(rng, 6, 2, 2) > 0.2)
-    arr[core] = mix(arr[core], np.where((hsh[core] < 0.42)[..., None], C("#e8ede9"), C("#cfdbe2")), 0.25)
+    arr[core] = mix(arr[core], C("#cfdbe2"), 0.2)
     # two continents: the bulge of one on the left, a coast on the right, the streams running over the ocean between
     cn = gaussian_filter(rng.normal(size=(H, W)), 4); cn /= cn.std()
     cn2 = gaussian_filter(rng.normal(size=(H, W)), 1.5); cn2 /= cn2.std()
-    landv = np.maximum(1.0 - np.hypot((XX + 10) / 34, (YY - 108) / 30), 1.0 - np.hypot((XX - 166) / 46, (YY - 84) / 34))
+    landv = np.maximum(1.0 - np.hypot((XX + 28) / 40, (YY - 116) / 30), 1.0 - np.hypot((XX - 178) / 42, (YY - 92) / 32))
     landv = landv + cn * 0.16 + cn2 * 0.04
-    cont = planet & (landv > 0) & (np.abs(off) > 4)
+    cont = planet & (landv > 0)
     shelf = planet & (landv > -0.12) & ~cont
     arr[shelf] = mix(arr[shelf], C("#587378"), 0.35)
     relief = np.clip(0.45 + landv * 0.7 + gaussian_filter(cn2, 1.0) * 0.1, 0, 1)
@@ -3376,12 +3428,11 @@ def trade_winds(seed=105):
     # the seam: a soft, billowy line of cloud where the two streams meet, blending into the ribbons
     lump = gaussian_filter(rng.normal(size=(H, W)), 3.0); lump /= lump.std()
     seam_w = 3.0 + np.clip(lump, -0.5, None) * 2.0 + np.clip(d / 50, 0, 2)
-    sa = np.clip(1 - np.abs(off) / seam_w, 0, 1) ** 0.8 * planet
+    sa = np.clip(1 - np.abs(off) / seam_w, 0, 1) ** 0.8 * planet * np.clip(0.4 + anoise(rng, 10, 3, 2) * 0.5, 0, 1)
     lt = np.clip(0.55 - off / 20 + lump * 0.12, 0, 1)
     seamc = ramp(lt, ["#7d9799", "#a9bcbc", "#cfdbe2", "#e8ede9"])
-    arr[:] = mix(arr, C("#9fb6c8"), (np.clip(1 - np.abs(off) / (seam_w + 9), 0, 1) * 0.3 * planet)[..., None])
-    arr[:] = mix(arr, seamc, (sa * 0.9)[..., None])
-    for _ in range(34):                             # billows heaped along the seam, lit from the upper left
+    arr[:] = mix(arr, seamc, (sa * 0.5)[..., None])
+    for _ in range(14):                             # billows heaped along the front, lit from the upper left
         x = r.uniform(-4, W + 4); ea = math.atan2(x - pcx, pcy - 60) * R
         yy = np.arange(H); col_off = off[:, int(np.clip(x, 0, W - 1))]
         cand = np.nonzero(np.abs(col_off) < 2.5)[0]
@@ -3391,7 +3442,7 @@ def trade_winds(seed=105):
         bm = np.hypot(XX - x, (YY - y) * 1.3)
         ba = np.clip((rad - bm) / 2.2, 0, 1) * planet
         shade = np.clip(0.75 - ((XX - x) + (YY - y)) / (rad * 2.5), 0, 1)
-        arr[:] = mix(arr, ramp(shade, ["#7d9799", "#a9bcbc", "#cfdbe2", "#e8ede9"]), (ba * 0.55)[..., None])
+        arr[:] = mix(arr, ramp(shade, ["#7d9799", "#a9bcbc", "#cfdbe2", "#e8ede9"]), (ba * 0.4)[..., None])
     term = np.clip((XX - 80) / 70 - (pcy - YY - 300) / 400, 0, 1)
     arr[:] = np.where(planet[..., None], mix(arr, C("#0b0908"), (term * 0.5)[..., None]), arr)
     haze = planet & (d < 5)

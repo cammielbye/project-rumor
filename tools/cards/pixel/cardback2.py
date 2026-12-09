@@ -36,7 +36,11 @@ def quantize(arr, spread=18):
     return P[d.argmin(-1)].astype(np.uint8)
 
 
-def render(level, name, seed):
+LETTERING = {"gold": ("#e3bf7a", "#f4dca0", "#1f1813", "#a8845a")}
+
+
+def render(level, name, seed, ink_colours=None, font=None):
+    fill_c, hi_c, edge_c, flo_c = ink_colours or LETTERING["gold"]
     r = random.Random(seed)
     rng = np.random.default_rng(seed)
     img = Image.new("RGB", (W, H), C("#15110e")); d = ImageDraw.Draw(img)
@@ -194,21 +198,22 @@ def render(level, name, seed):
 
     # the name in gold leaf on the glass, at the card's centre
     big = Image.new("L", (W * 8, H * 8)); bd = ImageDraw.Draw(big)
-    font = ImageFont.truetype(FONT, 230 if level > 1 else 260)
+    fpath, fsize, shear = font or (FONT, 230 if level > 1 else 260, 0.22)
+    font = ImageFont.truetype(fpath, fsize)
     tb = bd.textbbox((0, 0), "Rumor", font=font); tw, th = tb[2] - tb[0], tb[3] - tb[1]
     cy = 81 if level == 3 else 106
     bd.text((80 * 8 - tw / 2 - tb[0], cy * 8 - th / 2 - tb[1]), "Rumor", font=font, fill=255)
-    big = big.transform(big.size, Image.AFFINE, (1, 0.22, -0.22 * cy * 8, 0, 1, 0), resample=Image.BICUBIC)
+    big = big.transform(big.size, Image.AFFINE, (1, shear, -shear * cy * 8, 0, 1, 0), resample=Image.BICUBIC)
     small = np.asarray(big.resize((W, H), Image.LANCZOS)).astype(float) / 255
     ink = small > 0.42
     edge = gaussian_filter(ink.astype(float), 0.8) > 0.12
     arr = np.asarray(img).astype(float)
-    arr[edge & ~ink] = C("#1f1813"); arr[ink] = C("#e3bf7a")
-    arr[ink & np.roll(~ink, 1, axis=0)] = C("#f4dca0")
+    arr[edge & ~ink] = C(edge_c); arr[ink] = C(fill_c)
+    arr[ink & np.roll(~ink, 1, axis=0)] = C(hi_c)
     ys, xs = np.nonzero(ink); fy = ys.max() + 3
     for x in range(xs.min() + 4, xs.max() - 3):
-        if abs(x - 80) > 3: arr[fy, x] = C("#a8845a")
-    arr[fy - 1, 80] = arr[fy + 1, 80] = arr[fy, 79] = arr[fy, 81] = C("#e3bf7a")
+        if abs(x - 80) > 3: arr[fy, x] = C(flo_c)
+    arr[fy - 1, 80] = arr[fy + 1, 80] = arr[fy, 79] = arr[fy, 81] = C(fill_c if fill_c != "#742f26" else "#e3bf7a")
     img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img)
 
     # the pavement: big worn flagstones, a granite kerb

@@ -530,11 +530,19 @@ def pass_(seed=37):
     halo(arr, col_x, col_y - 2, 40, "#f4dca0", 0.55, 0.6)
     clouds(arr, rng, 2, 48, "#33495f", cover=-0.05, sx=34, sy=4, alpha=0.6, lit="#e3bf7a", light=(col_x, col_y))
     far = col_y - 4 + noise1(rng, W, ((8, 1.5),)) - 4 * np.exp(-((xs - col_x - 6) / 8) ** 2)
-    arr[below(far) & (np.abs(XX - col_x) < 16)] = C("#7e5f6c")
-    pts = [(-8, 48), (4, 20), (12, 8), (18, 2), (24, 6), (30, 12), (36, 22), (44, 34), (52, 46), (60, 56), (66, 61), (74, 63), (82, 61),
-           (88, 56), (96, 44), (104, 30), (110, 18), (116, 8), (122, 4), (128, 10), (136, 22), (152, 40)]
-    prof = np.interp(xs, [p[0] for p in pts], [p[1] + r.uniform(-1.2, 1.2) for p in pts]) + _kinked(r, 0, 0, seg=(2, 5), jit=0.6, amp=0.6)
-    m, t = profile_relief(arr, rng, prof, "#7a7680", "#3d3b46", "#15110e", light_from=-1, snow=("#e8ede9", "#7a7680"), snow_depth=4, gully=1.2)
+    arr[below(far) & (np.abs(XX - col_x) < 16)] = mix(arr[below(far) & (np.abs(XX - col_x) < 16)], C("#7e5f6c"), 0.5)
+    # two unequal peaks, shaded like the locked Peak and Mountain Range, with a broken rocky saddle between them
+    prof_l, ml = mountain2(arr, rng, r, 30, 6, 150, 84, "#7a7680", "#15110e", light_from=-1, mid="#3d3b46", rough=3.5,
+                           snow=("#e8ede9", "#7a7680"), snow_depth=5, shoulders=5, crisp=True)
+    prof_r, mr = mountain2(arr, rng, r, 116, 16, 150, 72, "#7a7680", "#15110e", light_from=-1, mid="#3d3b46", rough=3.0,
+                           snow=("#e8ede9", "#7a7680"), snow_depth=4, shoulders=4, crisp=True)
+    teeth = np.zeros(W); x = col_x - 16.0
+    while x < col_x + 16:                           # rock teeth and a notch along the saddle, not a smooth U
+        w = r.uniform(1.5, 3.5); teeth = np.maximum(teeth, r.uniform(1, 4) * np.clip(1 - np.abs(xs - x) / w, 0, 1)); x += w * r.uniform(0.8, 1.5)
+    sad = col_y + 1 + np.abs(xs - col_x) * 0.55 - teeth + _kinked(r, 0, 0, seg=(2, 4), jit=0.8, amp=0.5)
+    sad = np.where(np.abs(xs - col_x) < 18, sad, 999)
+    m_s, _ = profile_relief(arr, rng, sad, "#7a7680", "#3d3b46", "#15110e", light_from=-1, mask=below(sad) & (YY < col_y + 20) & ~ml & ~mr, gully=1.0)
+    m = ml | mr | m_s
     rim(arr, m, "#e3bf7a", 0.6)
     cy = np.arange(H, dtype=float)
     half = 6 + np.clip(cy - col_y, 0, None) * 0.85
@@ -1546,11 +1554,19 @@ def rainforest(seed=64):
                 if j % 5 == 0 and r.random() < 0.6 and px + 1 < W: arr[py, px + 1] = C("#3a5241"); arr[py, px - 1] = C("#2a3d31")
     under = _clumps(rng, 150, 96, 0.35, 6, 3)
     _leafmass(arr, rng, under, ["#0b0908", "#121a15", "#1f2e25", "#2a3d31", "#3a5241", "#4c6440"], tex=1.0, lit_amt=0.45)
-    for cx, cy, rx, ry, ang in ((128, 118, 16, 6, -0.5), (104, 130, 18, 6, 0.3), (40, 126, 14, 5, -0.2), (70, 134, 16, 5, 0.5)):
-        u = (XX - cx) * math.cos(ang) + (YY - cy) * math.sin(ang); v = -(XX - cx) * math.sin(ang) + (YY - cy) * math.cos(ang)
-        leaf = np.abs(v) < ry * np.sqrt(np.clip(1 - (u / rx) ** 2, 0, 1))
-        arr[leaf] = ramp(np.clip(0.45 + v * 0.06 + noise2(rng, 1.2, 1) * 0.08, 0, 1), ["#121a15", "#1f2e25", "#3a5241", "#4c6440"])[leaf]
-        arr[leaf & (np.abs(v) < 0.6)] = C("#66804f")
+    near = (XX > 130 + noise1(rng, H, ((14, 2), (5, 0.8)))[:, None] - np.clip(YY - 120, 0, None) * 0.4)   # a trunk close on the right
+    cliff_shade(arr, rng, near, "#463426", "#1f1813", "#0b0908", light_from=-1, strata=0.12, gully=1.8, tex=2)
+    nm = near & (anoise(rng, 3, 10, 2) > 0.3)
+    arr[nm] = mix(arr, ramp(noise2(rng, 1.2, 1) * 0.3 + 0.4, ["#1f2e25", "#2a3d31", "#3a5241"]), 0.8)[nm]
+    rim(arr, near, "#4c6440", 0.5, side=-1)
+    for x0, L in ((122, 118), (116, 84), (110, 60), (6, 96), (2, 70)):   # vines hanging close in front
+        for j in range(int(L)):
+            px = int(x0 + math.sin(j * 0.09 + x0) * 2.2); py = j
+            if 0 <= px < W and py < H:
+                arr[py, px] = C("#0b0908"); arr[py, min(W - 1, px + 1)] = C("#15110e")
+                if j % 6 == 0 and j > 10:
+                    leaf = blob(rng, px + (2 if j % 12 else -2), py, 2.2, 1.2, 0.2, 1)
+                    arr[leaf] = C("#2a3d31"); arr[leaf & ~np.roll(leaf, 1, 0)] = C("#4c6440")
     for _ in range(14):                             # flowers in the underbrush
         x, y = r.randint(30, W - 2), r.randint(98, 132)
         arr[y, x] = C("#742f26"); arr[y, x + 1] = C("#a8807a")
@@ -1810,48 +1826,51 @@ def smoking_hills(seed=71):
     return done(arr, warm, cool=(0.82, 0.82, 0.92), tint=(0.9, 0.5, 0.3), emit=emit, post=post)
 
 def highlands(seed=72):
-    """Highland glen in a breaking storm: a great sky, light bursting through onto one sweep of heather, a long loch below, hills of every height folding away."""
+    """A long glen with a loch between steep heather-and-scree hillsides, broken light on one slope, a ruined shieling and a few sheep by the water."""
     rng, r = rngs(seed)
-    arr = vgrad([(0, "#1c1b22"), (24, "#3d3b46"), (52, "#7a7680"), (60, "#a39fa3")])
-    gap = (96, 26)
-    clouds(arr, rng, 0, 56, "#2b2a33", cover=0.35, sx=30, sy=8, alpha=0.95, lit="#cfdbe2", light=gap, lit_a=0.8, under="#1c1b22", under_a=0.4)
-    halo(arr, *gap, 26, "#f4dca0", 0.4, 0.8)
-    rays = np.zeros((H, W))
-    for a in (-0.55, -0.25, 0.05, 0.35):
-        u = (XX - gap[0]) - (YY - gap[1]) * a
-        rays += np.exp(-(u / (1.2 + np.clip(YY - gap[1], 0, None) * 0.08)) ** 2) * (YY > gap[1]) * np.clip(1 - (YY - gap[1]) / 100, 0, 1)
-    def hills(base, n, hmin, hmax, wmin, wmax):
-        prof = np.full(W, float(base)); x = r.uniform(-30, 0)
-        while x < W + 30:
-            w = r.uniform(wmin, wmax); h_ = r.uniform(hmin, hmax); sk = r.uniform(-0.6, 0.6)
-            u = (xs - x) / w
-            shape = np.where(u < 0, np.clip(1 + u * (1 + sk), 0, 1), np.clip(1 - u * (1 - sk), 0, 1)) ** r.uniform(1.2, 2.2)
-            prof = np.minimum(prof, base - h_ * shape)
-            x += w * r.uniform(0.7, 1.5)
-        return gaussian_filter(prof + noise1(rng, W, ((8, 0.8),)), 1.2)
-    rows = [(58, (2, 9), (14, 40), "#587378", "#3d585e"), (68, (3, 16), (18, 50), "#574660", "#3a3048"),
-            (84, (4, 22), (22, 60), "#7e5f6c", "#3a3048"), (104, (6, 26), (30, 70), "#584230", "#2a2019")]
-    for k, (base, hr, wr, lt, dk) in enumerate(rows):
-        prof = hills(base, 0, hr[0], hr[1], wr[0], wr[1])
-        m = below(prof)
-        sl = np.gradient(gaussian_filter(prof, 3))
-        face = np.tanh(sl[np.clip(XX, 0, W - 1).astype(int)] * 2.0)
-        d = YY - prof[None, :]
-        tt = np.clip(0.55 + face * 0.28 - d / (30 + k * 20) + anoise(rng, 10, 3, 2) * 0.06, 0, 1)
-        arr[m] = mix(C(dk), C(lt), tt[..., None])[m]
-        heather = m & (noise2(rng, 1.4, 2) > 0.4) & (k >= 1)
+    arr = vgrad([(0, "#1c1b22"), (24, "#3d3b46"), (48, "#7a7680"), (56, "#a39fa3")])
+    gap = (62, 20)
+    clouds(arr, rng, 0, 50, "#2b2a33", cover=0.35, sx=30, sy=7, alpha=0.95, lit="#cfdbe2", light=gap, lit_a=0.8, under="#1c1b22", under_a=0.4)
+    halo(arr, *gap, 22, "#f4dca0", 0.35, 0.8)
+    mountain2(arr, rng, r, 82, 26, 70, 40, "#7a7680", "#3d3b46", light_from=-1, mid="#57545e", rough=1.8, shoulders=4,
+              snow=("#a39fa3", "#57545e"), snow_depth=2)
+    fog_layer(arr, 40, 66, "#7a7680", 0.5, rng)
+    hz = 64
+    loch = (YY > hz) & (YY < 126)
+    water(arr, rng, loch, hz, "#a39fa3", "#3d3b46", refl=0.55, wob=1.2, darken=0.8, ripples=0.2, rip_col="#cfdbe2")
+    fs = (YY >= hz) & (YY < hz + 1.2 + noise1(rng, W, ((10, 0.8),))[None, :])
+    arr[fs] = mix(arr[fs], C("#2b2a33"), 0.6)
+    sheen = loch & (np.abs(YY - hz - 3) < 1) & (noise2(rng, 1.5, 1) > -0.2)
+    arr[sheen] = mix(arr[sheen], C("#cfdbe2"), 0.5)
+    sides = [(156, 22, 80, -0.45, ("#7e5f6c", "#574660", "#2b2a33")), (-10, 14, 84, 0.45, ("#8a6a48", "#584230", "#2a2019")),
+             (176, 34, 82, -0.5, ("#584230", "#36291f", "#15110e")), (-30, 40, 80, 0.55, ("#584230", "#36291f", "#15110e"))]
+    for k, (px, py, hw, sk, (lt, md, dk)) in enumerate(sides):
+        prof, m = mountain2(arr, rng, r, px, py, 150, hw, lt, dk, light_from=-1, mid=md, rough=2.0, shoulders=3, crisp=False)
+        scree = m & (anoise(rng, 1.6, 10, 2) > 0.8) & (YY > prof[None, :] + 6)
+        arr[scree] = mix(arr[scree], C("#7a7680"), 0.55)
+        heather = m & (noise2(rng, 1.4, 2) > 0.5)
         arr[heather] = mix(arr[heather], C("#7e5f6c"), 0.35)
         rim(arr, m, "#a39fa3", 0.35)
-        if k == 1:
-            loch = (YY > 72) & (YY < 79 + np.sin(xs * 0.05)[None, :] * 2 + noise1(rng, W, ((14, 1),))[None, :])
-            water(arr, rng, loch, 72, "#a39fa3", "#3d3b46", refl=0.7, wob=1, darken=0.95, ripples=0.1, rip_col="#cfdbe2")
-        if k < 3: fog_layer(arr, base - 2, base + 14, "#7a7680", 0.3, rng)
-    litpatch = np.exp(-((XX - 70 - (YY - 80) * 0.5) / 22) ** 2) * (YY > 76) * np.clip(1 - (YY - 76) / 50, 0, 1)
-    arr[:] = mix(arr, arr * np.array([1.5, 1.35, 1.1]), (litpatch * 0.6)[..., None])
-    arr[:] = mix(arr, C("#cfdbe2"), (np.clip(rays, 0, 1) * 0.15)[..., None])
-    grass_tufts(arr, r, YY > 112, 200, ["#584230", "#463426", "#7e5f6c", "#6e533a"], (1, 4), 0.4)
-    warm = litpatch * 0.6 + glow(*gap, 60) * 0.3
-    def post(img): birds(img, r, 2, "#1c1b22", (40, 40, 70, 56))
+        if k == 1:                                  # broken light falling on the near-left slope
+            lit = m & (np.exp(-((XX - 26 - (YY - 70) * 0.4) / 16) ** 2) > 0.4)
+            arr[lit] = mix(arr[lit], arr[lit] * np.array([1.55, 1.35, 1.05]), 0.75)
+        if k < 2: fog_layer(arr, 60, 90, "#7a7680", 0.25, rng)
+    shore = below(120 + ((xs - 60) / 72) ** 2 * -14 + noise1(rng, W, ((16, 3), (6, 1))))
+    land(arr, rng, shore, "#3a5241", "#1f2e25", sx=10, sy=3, tex=0.5)
+    rim(arr, shore, "#86995f", 0.4)
+    grass_tufts(arr, r, shore, 160, ["#3a5241", "#4c6440", "#584230", "#7e5f6c"], (1, 3), 0.3)
+
+    sx_, sy_ = 40, 122                              # a ruined stone shieling: low roofless walls, a gable end
+    walls = (np.abs(XX - sx_) < 12) & (YY > sy_ - 6) & (YY < sy_ + 1) & ~((np.abs(XX - sx_) < 10) & (YY < sy_ - 1) & (YY > sy_ - 5))
+    gable = (np.abs(XX - sx_ + 11) < 2) & (YY > sy_ - 6 - (3 - np.abs(XX - sx_ + 11)) * 2.5) & (YY <= sy_ - 6)
+    wm = walls | gable
+    facet_shade(arr, rng, wm, ["#3d3b46", "#57545e", "#7a7680", "#a39fa3"], cell=1.6, light=(-0.6, -0.6, 0.5))
+    gaps = wm & (noise2(rng, 0.8, 1) > 1.0) & (YY < sy_ - 2)
+    arr[gaps] = arr[np.clip(YY - 6, 0, H - 1).astype(int), XX.astype(int)][gaps]
+    for x, y in ((62, 124), (68, 126), (74, 123), (96, 128), (22, 128)):        # sheep, tiny pale specks
+        arr[y, x:x + 2] = C("#cfdbe2"); arr[y - 1, x] = C("#a39fa3"); arr[y, x - 1] = C("#2b2a33")
+    warm = np.exp(-((XX - 26 - (YY - 70) * 0.4) / 16) ** 2) * (YY > 40) * 0.5 + glow(*gap, 60) * 0.3
+    def post(img): birds(img, r, 2, "#1c1b22", (90, 30, 120, 44))
     return done(arr, warm, cool=(0.88, 0.88, 0.94), tint=(0.6, 0.48, 0.26), post=post)
 
 def lava_coast(seed=73):
@@ -2543,7 +2562,7 @@ def high_desert(seed=92):
     return done(arr, warm, cool=(0.84, 0.84, 0.9), tint=(0.6, 0.42, 0.24), post=post)
 
 def lagoon(seed=93):
-    """From a palm-topped headland: a still, shallow lagoon of pale turquoise held behind a long sand barrier, the open ocean beyond breaking white on it."""
+    """From a palm-topped headland: a still, shallow lagoon of pale turquoise held behind a curving sand barrier, the open ocean beyond breaking in fine white lines."""
     rng, r = rngs(seed)
     hz = 34
     arr = vgrad([(0, "#243447"), (18, "#4b6680"), (30, "#a8807a"), (34, "#e3bf7a")])
@@ -2551,44 +2570,73 @@ def lagoon(seed=93):
     halo(arr, *sun, 44, "#f4dca0", 0.5, 0.5)
     clouds(arr, rng, 2, 30, "#7e5f6c", cover=-0.1, sx=40, sy=3, alpha=0.6, lit="#e3bf7a", light=sun, lit_a=0.8)
     sea = YY > hz
-    water(arr, rng, sea, hz, "#33495f", "#1a2433", refl=0.4, wob=1.8, ripples=0.3, rip_col="#6f8ba3")
-    glitter(arr, r, sun[0], hz + 1, 56, "#f4dca0", 1, 4, 0.6, 0.7)
-    bar = 58 + 10 * np.sin(xs / 144 * math.pi * 1.1 - 0.4) + noise1(rng, W, ((14, 1.5),))
-    gapx = 30
-    barw = 4.0 + 1.5 * np.sin(xs * 0.07) + noise1(rng, W, ((8, 0.8),))
-    barrier = (YY > bar[None, :] - barw[None, :]) & (YY < bar[None, :] + barw[None, :] * 0.6) & (np.abs(XX - gapx) > 4)
-    surf = (YY > bar[None, :] - barw[None, :] - 1.5) & (YY <= bar[None, :] - barw[None, :]) & (noise2(rng, 1.3, 1) > -0.5)
-    surf2 = (np.abs(YY - bar[None, :] + barw[None, :] + 6) < 0.6) & (noise2(rng, 1.5, 1) > 0.4)
-    arr[surf2] = mix(arr[surf2], C("#cfdbe2"), 0.6)
-    arr[surf] = C("#e8ede9")
-    lag = (YY >= bar[None, :] - barw[None, :] * 0.3) & ~barrier
-    d = np.clip((YY - bar[None, :]) / 60, 0, 1)
-    turq = ramp(np.clip(0.7 - d * 0.35 + anoise(rng, 30, 4, 2) * 0.06, 0, 1), ["#3d585e", "#587378", "#7d9799", "#a9bcbc"])
-    turq = mix(turq, C("#4c6440"), 0.12)
+    water(arr, rng, sea, hz, "#33495f", "#1a2433", refl=0.4, wob=1.8, ripples=0.25, rip_col="#6f8ba3")
+    glitter(arr, r, sun[0], hz + 1, 54, "#f4dca0", 1, 4, 0.6, 0.7)
+    # the barrier: a sand spit swinging out from the left, thinning, broken by one pass, an islet beyond it
+    spine = [(-6, 44), (14, 46), (34, 50), (52, 55), (68, 58), (82, 59), (94, 58)]
+    sm = []
+    for (x0, y0), (x1, y1) in zip(spine[:-1], spine[1:]):
+        for k in range(8):
+            t = k / 8; sm.append((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + math.sin((x0 + (x1 - x0) * t) * 0.15) * 0.8))
+    ws = [3.6 * (1 - k / len(sm)) ** 0.6 + 0.8 + (1.6 if 18 < k < 26 else 0) for k in range(len(sm))]
+    spit = curve_mask(sm, ws)
+    islet = blob(rng, 118, 56, 12, 2.6, 0.3, 3) | blob(rng, 138, 54, 8, 2, 0.3, 2)
+    barrier = (spit | islet) & sea
+    outer = barrier & ~np.roll(barrier, 1, 0)
+    for k, a in ((2, 0.9), (4, 0.45)):              # surf: thin broken lines on the ocean side, scaled to the distance
+        line_ = np.roll(outer, -k, 0) & ~barrier & (noise2(rng, 1.2, 1) > -0.3 + k * 0.15)
+        arr[line_] = mix(arr[line_], C("#e8ede9"), a)
+    for y_ in (40, 45):
+        far_s = (np.abs(YY - y_ - noise1(rng, W, ((18, 1),))[None, :]) < 0.5) & (noise2(rng, 1.5, 1) > 0.5)
+        arr[far_s] = mix(arr[far_s], C("#cfdbe2"), 0.35)
+    near_y = 116 + noise1(rng, W, ((20, 4), (7, 1.5))) - 8 * np.sin(np.clip((xs - 40) / 104, 0, 1) * math.pi) + np.clip(40 - xs, 0, None) * -0.6
+    lag = (YY > np.interp(XX, [p[0] for p in sm], [p[1] for p in sm])) & ~barrier & ~below(near_y) & sea
+    lag |= sea & ~barrier & (XX > 96) & (YY > 58) & ~below(near_y)
+    dist_b = distance_transform_edt(~(barrier | below(near_y)))
+    d = np.clip(dist_b / 40, 0, 1)
+    turq = ramp(np.clip(0.85 - d * 0.45 + anoise(rng, 30, 4, 2) * 0.06, 0, 1), ["#3d585e", "#587378", "#7d9799", "#a9bcbc", "#cfdbe2"])
+    turq = mix(turq, C("#66804f"), 0.18)
     arr[lag] = turq[lag]
-    sand_bed = lag & (anoise(rng, 20, 5, 2) > 0.4)
-    arr[sand_bed] = mix(arr[sand_bed], C("#a8845a"), 0.25)
-    heads = lag & (noise2(rng, 1.4, 2) > 1.2)
-    arr[heads] = mix(arr[heads], C("#33495f"), 0.45)
-    inner = lag & (np.abs(YY - bar[None, :] - barw[None, :] * 0.6) < 2.5)
-    arr[inner] = mix(arr[inner], C("#a9bcbc"), 0.4)
-    shoals = lag & ((distance_transform_edt(~barrier) < 8 + noise2(rng, 3, 2) * 3) | (anoise(rng, 24, 4, 2) > 0.9))
-    arr[shoals] = mix(arr[shoals], C("#7d9799"), 0.4)
-    sb = shoals & (noise2(rng, 1.4, 1) > 0.6)
-    arr[sb] = mix(arr[sb], C("#c99f68"), 0.3)
-    glints = lag & (anoise(rng, 16, 0.7, 2) > 1.1)
-    arr[glints] = mix(arr[glints], C("#e8ede9"), 0.35)
+    sand_bed = lag & (d < 0.25) & (noise2(rng, 2, 2) > -0.5)
+    arr[sand_bed] = mix(arr[sand_bed], C("#a8845a"), 0.3)
+    heads = lag & (noise2(rng, 1.4, 2) > 1.25) & (d > 0.3)
+    arr[heads] = mix(arr[heads], C("#33495f"), 0.4)
+    chan = lag & (np.hypot((XX - 96) / 10, (YY - 62) / 6) + noise2(rng, 3, 2) * 0.3 < 1.6) & (YY < 80)
+    arr[chan] = mix(arr[chan], C("#33495f"), 0.55)
+    patches = lag & (anoise(rng, 18, 5, 2) > 0.6) & ~chan
+    arr[patches] = mix(arr[patches], C("#a9bcbc"), 0.35)
+    weed = lag & (anoise(rng, 10, 3, 2) < -0.9) & ~chan
+    arr[weed] = mix(arr[weed], C("#3d585e"), 0.4)
+    rip_ = lag & (anoise(rng, 14, 0.8, 2) > 1.2)
+    arr[rip_] = mix(arr[rip_], C("#e8ede9"), 0.3)
     land(arr, rng, barrier, "#c99f68", "#a8845a", sx=10, sy=1, tex=0.4)
-    vegb = barrier & (YY < bar[None, :] - barw[None, :] * 0.2) & (noise2(rng, 1.4, 1) > -0.2)
+    vegb = barrier & (distance_transform_edt(barrier) > 1.2) & (anoise(rng, 10, 2, 2) > 0.0)
     arr[vegb] = ramp(noise2(rng, 1.2, 1)[vegb] * 0.3 + 0.4, ["#1f2e25", "#2a3d31", "#3a5241"])
-    for x in range(6, W - 4, 6):
-        if abs(x - gapx) < 6 or r.random() < 0.3: continue
-        palm(arr, r, x, bar[x] - barw[x] * 0.3, r.uniform(6, 10), lean=r.uniform(-0.25, 0.25), col="#15110e", frond="#1f2e25", nf=6)
-    head = below(108 + noise1(rng, W, ((16, 3),)) - np.clip(56 - xs, 0, None) * 0.8) & (XX < 70 + (YY - 100) * 2)
+    clumps = [(4, 3), (20, 4), (26, 2), (44, 3), (58, 1), (74, 2), (116, 3), (122, 1), (136, 2)]
+    for cx, n in clumps:                            # palms in irregular clumps, smaller with distance along the spit
+        for _ in range(n):
+            x = cx + r.uniform(-3, 3)
+            y = np.interp(x, [p[0] for p in sm], [p[1] for p in sm]) if x < 96 else (56 if x < 128 else 54)
+            hgt = r.uniform(5, 10) * (1.3 if x < 30 else 1.0)
+            lean_ = r.uniform(-0.3, 0.3); tx_, ty_ = x, y - 0.5
+            for k in range(int(hgt)):                # a small far palm: a thin curved stem and a few drooping fronds
+                tx_ += lean_ * (k / hgt) * 1.5; ty_ -= 1
+                if 0 <= int(tx_) < W: arr[int(ty_), int(tx_)] = C("#2a2019")
+            for a_ in np.linspace(-2.9, -0.25, 5):
+                for jj in range(int(hgt * 0.45) + 2):
+                    px_ = int(tx_ + math.cos(a_) * jj); py_ = int(ty_ + math.sin(a_) * jj * 0.5 + jj * jj * 0.06)
+                    if 0 <= px_ < W and 0 <= py_ < H: arr[py_, px_] = C("#1f2e25" if jj < 2 else "#3a5241")
+    beach = below(near_y)
+    land(arr, rng, beach, "#c99f68", "#8a6a48", sx=10, sy=3, tex=0.4)
+    wash = beach & ~np.roll(beach, 1, 0)
+    arr[np.roll(wash, -1, 0)] = mix(arr[np.roll(wash, -1, 0)], C("#cfdbe2"), 0.5)
+    wet = beach & (YY < near_y[None, :] + 3)
+    arr[wet] = mix(arr[wet], C("#8a6a48"), 0.4)
+    head = below(100 + noise1(rng, W, ((16, 3),)) + np.clip(xs - 40, 0, None) * 0.9) & (XX < 60)
     land(arr, rng, head, "#3a5241", "#16211b", sx=8, sy=3, tex=0.5)
     rim(arr, head, "#c99f68", 0.6)
     grass_tufts(arr, r, head, 120, ["#3a5241", "#4c6440", "#66804f"], (1, 3), 0.3)
-    for x, yb, h, lean in ((14, 132, 54, 0.3), (32, 118, 40, 0.4)):
+    for x, yb, h, lean in ((12, 134, 50, 0.3), (28, 120, 34, 0.45), (6, 112, 24, 0.2)):
         palm(arr, r, x, yb, h, lean=lean, col="#15110e", frond="#16211b", lit="#3a5241", nf=9, light_from=1)
     warm = glow(*sun, 160, 0.5) * 0.5
     def post(img): birds(img, r, 3, "#3a3048", (60, 14, 110, 28))
@@ -3048,42 +3096,73 @@ def core(seed=104):
     return done(arr, warm, cool=(0.72, 0.68, 0.72), tint=(1.0, 0.5, 0.28), emit=emit, post=post)
 
 def trade_winds(seed=105):
-    """From high orbit at the edge of night: cloud streets in their thousands streaming in steady parallel lines across the ocean, following the curve of the world."""
+    """From orbit over the tropics: fields of small cumulus drawn out in long parallel cloud streets, angling in from northeast and southeast to the bright towering band at the equator."""
     rng, r = rngs(seed)
     from scipy.ndimage import map_coordinates
     arr = np.zeros((H, W, 3)); arr[:] = C("#0b0908")
-    stars(arr, r, 90, 40, ("#57545e", "#7a7680", "#a39fa3", "#cfdbe2"))
-    pcx, pcy, R = 40, 300, 280
+    stars(arr, r, 70, 30, ("#57545e", "#7a7680", "#a39fa3", "#cfdbe2"))
+    pcx, pcy, R = 40, 430, 412
     rr = np.hypot(XX - pcx, YY - pcy)
     planet = rr < R
-    v = np.clip((R - rr) / R, 1e-4, 1)
-    ang = np.arctan2(YY - pcy, XX - pcx)
-    zz = np.sqrt(v) * 6                             # distance into the picture, compressed toward the limb
-    uu = (ang + 1.3) * R / 40                       # distance across, along the limb
-    ocean = ramp(np.clip(0.45 + zz * 0.04 + anoise(rng, 30, 6, 2) * 0.03, 0, 1), ["#10181a", "#1a2433", "#243447", "#33495f"])
+    d = np.clip(R - rr, 0, None)                    # pixels in from the limb
+    g = d ** 1.25                                   # ground distance: foreshortened toward the limb
+    a = np.arctan2(XX - pcx, pcy - YY) * R          # along the limb
+    ocean = ramp(np.clip(0.35 + d / 300 + anoise(rng, 30, 8, 2) * 0.03, 0, 1), ["#10181a", "#1a2433", "#243447", "#33495f"])
     arr[planet] = ocean[planet]
-    th = 0.6
-    s_ = uu * math.cos(th) + zz * math.sin(th) * 1.6
-    p_ = -uu * math.sin(th) + zz * math.cos(th) * 1.6
-    warp_ = map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 16, mode="wrap") * 12, [(zz * 30) % 256, (uu * 20) % 256], order=1, mode="wrap")
-    street = np.sin(p_ * 15 + warp_ * 0.6)
-    cells = map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 1.2, mode="wrap"), [(p_ * 60) % 256, (s_ * 50) % 256], order=1, mode="wrap")
-    belt = np.clip(1 - np.abs(zz - 2.8) / 2.2, 0, 1) * np.clip(0.6 + map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 10, mode="wrap"), [(zz * 20) % 256, (uu * 10) % 256], order=1, mode="wrap") * 0.8, 0, 1)
-    cloud = planet & (street > 0.25) & (cells > 0.08) & (belt > 0.1)
-    ca = np.clip((street - 0.3) * 1.4 * belt + cells * 0.25, 0, 0.85)
-    shadow = np.roll(np.roll(cloud, 2, 0), 2, 1) & planet & ~cloud
-    arr[shadow] = mix(arr[shadow], C("#0b0908"), 0.3)
-    arr[:] = np.where(cloud[..., None], mix(arr, C("#cfdbe2"), ca[..., None]), arr)
-    haze = planet & (v < 0.03)
-    arr[haze] = mix(arr[haze], C("#6f8ba3"), 0.45)
-    term = np.clip((XX - 70) / 80, 0, 1) * np.clip(1 - (YY - 40) / 120, 0.3, 1)
-    arr[:] = np.where(planet[..., None], mix(arr, C("#0b0908"), (term * 0.75)[..., None]), arr)
-    glint = planet & (np.hypot(XX - 24, (YY - 60) * 1.5) < 14)
-    arr[glint] = mix(arr[glint], C("#a8807a"), (np.clip(1 - np.hypot(XX - 24, (YY - 60) * 1.5)[glint] / 14, 0, 1) * 0.5)[..., None])
-    limb = np.clip(1 - np.abs(rr - R - 1.5) / 4, 0, 1)
-    arr[:] = mix(arr, C("#9fb6c8"), (limb * 0.75 * np.clip(1 - (XX - 40) / 140, 0.25, 1))[..., None])
-    halo(arr, 0, 40, 40, "#c99f68", 0.4, 0.6)
-    return done(arr, glow(0, 40, 120) * 0.25, cool=(0.9, 0.92, 1.0), tint=(0.5, 0.4, 0.25))
+    glint = planet & (np.hypot((XX - 30) / 1.0, (YY - 92) / 0.7) < 26)
+    gl = np.clip(1 - np.hypot((XX - 30), (YY - 92) / 0.7) / 26, 0, 1)
+    arr[glint] = mix(arr[glint], C("#587378"), (gl[glint] * 0.55)[..., None])
+    d_eq = 62 + 4 * np.sin(a / 60)
+    north = d < d_eq
+    th = math.radians(40)
+    sgn = np.where(north, 1.0, -1.0)
+    s = a * math.cos(th) + sgn * (g - d_eq ** 1.25) * math.sin(th) * 0.32
+    wob = map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 14, mode="wrap") * 18,
+                          [(g * 0.6) % 256, (a * 0.6) % 256], order=1, mode="wrap")
+    period = 5.5 + d / 25
+    street = np.sin((s + wob * 0.6) / period * 2 * math.pi)
+    puffs = map_coordinates(gaussian_filter(rng.normal(size=(512, 512)), 1.4, mode="wrap"),
+                            [(g * 1.3) % 512, (a * 1.3) % 512], order=1, mode="wrap")
+    puffs /= puffs.std() + 1e-9
+    cover = np.clip(1 - np.abs(d - d_eq) / 70, 0, 1) * np.clip(d / 18, 0, 1)
+    cover *= np.clip(0.55 + map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 10, mode="wrap"),
+                                            [(g * 0.5) % 256, (a * 0.5) % 256], order=1, mode="wrap") * 3, 0, 1)
+    dots = np.sin(((a * math.sin(th) - sgn * (g - d_eq ** 1.25) * math.cos(th) * 0.32) + wob * 0.3) / 2.4 * 2 * math.pi)
+    cu = planet & (street > 0.45) & (dots > -0.2) & (puffs > 0.2 - cover * 0.9) & (cover > 0.1)
+    sh = np.roll(np.roll(cu, 1, 0), 1, 1) & planet & ~cu
+    arr[sh] = mix(arr[sh], C("#0b0908"), 0.35)
+    bright = np.clip(0.55 + puffs * 0.15 + cover * 0.2, 0, 1)
+    arr[cu] = mix(arr[cu], ramp(bright, ["#7d9799", "#a9bcbc", "#cfdbe2", "#e8ede9"])[cu], 0.85)
+    band = planet & (np.abs(d - d_eq) < 6 + map_coordinates(gaussian_filter(rng.normal(size=(256, 256)), 5, mode="wrap"),
+                                                            [(a * 0.3) % 256, (a * 0.7) % 256], order=1, mode="wrap") * 22)
+    towers = gaussian_filter(rng.normal(size=(H, W)), 2.6); towers /= towers.std()
+    tc = band & (towers > -0.9)
+    lit_side = np.clip(0.6 - np.gradient(gaussian_filter(towers, 1.0), axis=1) * 3 - np.gradient(gaussian_filter(towers, 1.0), axis=0) * 2, 0, 1)
+    arr[tc] = ramp(np.clip(lit_side * 0.8 + 0.2, 0, 1), ["#6f8ba3", "#a9bcbc", "#cfdbe2", "#e8ede9"])[tc]
+    anvil = band & (towers > 1.3)
+    arr[anvil] = C("#e8ede9")
+    bsh = np.roll(np.roll(band & (towers > -0.9), 2, 0), 2, 1) & planet & ~tc
+    arr[bsh] = mix(arr[bsh], C("#0b0908"), 0.45)
+    ys_, xs_ = np.nonzero(band & (np.abs(d - d_eq) > 3))
+    for _ in range(14):                             # thunderheads boiling up out of the band, their anvils spreading
+        k = r.randrange(len(ys_)); bx, by = xs_[k], ys_[k]; rad = r.uniform(2.5, 6) * (0.5 + by / 140)
+        th_ = blob(rng, bx, by, rad * 1.4, rad, 0.3, 1.5) & planet
+        shd = np.roll(np.roll(th_, 2, 0), 2, 1) & planet & ~th_
+        arr[shd] = mix(arr[shd], C("#0b0908"), 0.4)
+        lt = np.clip(0.7 - (XX - bx) / (rad * 3) - (YY - by) / (rad * 3), 0, 1)
+        arr[th_] = ramp(lt, ["#7d9799", "#a9bcbc", "#cfdbe2", "#e8ede9"])[th_]
+    isl = planet & blob(rng, 104, 112, 10, 3.2, 0.35, 2) & ~band
+    arr[isl] = ramp(np.clip(0.5 + noise2(rng, 1.2, 2)[isl] * 0.2, 0, 1), ["#2a3d31", "#3a5241", "#584230", "#8a6a48"])
+    reef = (distance_transform_edt(~isl) < 1.5) & ~isl & planet
+    arr[reef] = mix(arr[reef], C("#587378"), 0.6)
+    term = np.clip((XX - 80) / 70 - (pcy - YY - 300) / 400, 0, 1)
+    arr[:] = np.where(planet[..., None], mix(arr, C("#0b0908"), (np.clip(term, 0, 1) * 0.8)[..., None]), arr)
+    haze = planet & (d < 5)
+    arr[haze] = mix(arr[haze], C("#6f8ba3"), (np.clip(1 - d[haze] / 5, 0, 1) * 0.6)[..., None])
+    limb = np.clip(1 - np.abs(rr - R - 1.2) / 3, 0, 1) * np.clip(1 - (XX - 20) / 160, 0.2, 1)
+    arr[:] = mix(arr, C("#9fb6c8"), (limb * 0.8)[..., None])
+    halo(arr, 0, 0, 40, "#c99f68", 0.35, 0.8)
+    return done(arr, glow(0, 0, 120) * 0.2, cool=(0.9, 0.92, 1.0), tint=(0.5, 0.4, 0.25))
 
 def origin(seed=106):
     """The first morning of the world: stars and a great moon over a dark sea, new land smoking with fire, a storm, and the first sun breaking."""
@@ -3259,11 +3338,15 @@ def _grove_scene(seed=7, breeze=False):
     lean = 0.12 if breeze else 0.0
     trees = [(38, 84, 9), (48, 80, 12), (60, 78, 14), (72, 77, 16), (84, 78, 13), (96, 81, 11), (106, 84, 8),
              (54, 86, 9), (78, 86, 10), (90, 87, 8), (66, 87, 7)]
-    def trunk(x, yb, s):                            # a thick trunk with a lit edge and a flared root (breeze Grove, Cam, Dec 9)
+    def trunk(x, yb, s):                            # a thick trunk standing on the hill, root flare and shadow at its foot (Cam, Dec 9)
         ht = s * 2.3; tw = max(2, int(round(s * 0.42)))
         x0 = int(round(x - tw / 2 + max(1, s * 0.18) / 2))
-        for y in range(int(yb - ht * 0.62), int(yb)):
-            flare = 1 if y >= yb - 2 else 0
+        gb = int(round(min(rise[max(0, x0)], rise[min(W - 1, x0 + tw)]))) + 1
+        sh = blob(rng, x0 + tw / 2 + 2, gb, tw + 3, 1.3, 0.2, 1.2) & g
+        arr[sh] = mix(arr[sh], C("#121a15"), 0.6)
+        for y in range(int(yb - ht * 0.62), gb + 1):
+            flare = 1 if y >= gb - 2 else 0
+            flare += 1 if y >= gb else 0
             arr[y, x0 - flare:x0 + tw + flare] = C("#1f1813")
             arr[y, x0 + tw - 1 + flare] = C("#36291f")
             arr[y, x0 - flare] = C("#15110e")

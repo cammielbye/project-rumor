@@ -1,0 +1,41 @@
+# Locked landscape art
+
+Cam, Dec 9: "these are all either perfect or very close, close enough that I want to lock and move on". Do not repaint these.
+
+- 001 Glacier
+- 003 Lava Field
+- 007 Ashfield
+- 008 Summit
+- 009 Snowfield
+- 011 Lava Flow
+- 013 Marsh
+- 019 Wilderness
+- 022 Cloud Forest
+- 025 Desert
+- 026 Mangrove
+- 027 Mud Pots
+- 028 Waterfall
+- 031 Savanna
+- 032 Spring
+- 035 Sky Isle
+- 036 Tidal Flat
+- 037 Old Growth
+- 039 Hidden Valley
+- 040 Deep Lake
+- 042 Lava Lake
+- 043 Twin Peaks
+- 044 Mirage
+- 045 Caldera Lake
+- 047 Geyser Basin
+- 051 Misty Fjord
+- 057 Sand Sea
+- 058 Cloud Sea
+- 062 Moor
+- 063 Cinder Field
+- 065 Ice Sheet
+- 085 Fen
+- 087 Meadow
+- 089 Dune
+- 096 Ocean
+- 098 Core
+- 100 Origin

@@ -1901,11 +1901,11 @@ def highlands(seed=72):
     arr[fhm] = ramp(np.clip(0.5 + noise2(rng, 2, 2)[fhm] * 0.1, 0, 1), ["#2b2a33", "#3d3b46", "#57545e"])
     fog_layer(arr, 64, 86, "#7a7680", 0.35, rng)
     # the mountain: a steep pyramid with a long stepped ridge to the left and a shoulder to the right
-    pts = [(38, 88), (48, 82), (56, 76), (62, 72), (66, 66), (71, 62), (74, 56), (78, 52), (81, 45), (85, 40), (88, 33), (92, 28), (95, 22),
-           (98, 18), (101, 15), (104, 16), (106, 19), (109, 21), (112, 27), (115, 31), (118, 38), (122, 43), (126, 48), (131, 53),
-           (135, 55), (140, 60), (146, 66), (152, 70), (160, 74)]
-    py_ = [p_[1] + r.uniform(-0.8, 0.8) for p_ in pts]
-    prof = np.interp(xs, [p_[0] for p_ in pts], py_, left=999) + _kinked(r, 0, 0, seg=(2, 5), jit=0.6, amp=0.6)
+    pts = [(30, 88), (40, 83), (46, 80), (50, 74), (55, 72), (60, 66), (64, 64), (68, 57), (72, 55), (75, 47), (79, 44), (82, 37),
+           (85, 34), (88, 27), (91, 24), (94, 18), (96, 17), (98, 14), (100, 16), (102, 13), (104, 17), (106, 18), (108, 24),
+           (110, 25), (113, 33), (116, 35), (118, 42), (121, 46), (122, 52), (126, 55), (131, 58), (137, 64), (144, 68), (150, 72)]
+    py_ = [p_[1] + r.uniform(-1.6, 1.6) for p_ in pts]
+    prof = np.interp(xs, [p_[0] for p_ in pts], py_, left=999) + _kinked(r, 0, 0, seg=(2, 4), jit=0.9, amp=1.1)
     m, t = profile_relief(arr, rng, prof, "#7a7680", "#57545e", "#2b2a33", light_from=-1, gully=1.6, crisp=True)
     m &= ~below(hz)
     dep = YY - prof[None, :]
@@ -1916,7 +1916,7 @@ def highlands(seed=72):
     arr[rib] = mix(arr[rib], C("#a39fa3"), 0.3)
     gul = m & (vs < -1.1) & (dep > 3)
     arr[gul] = mix(arr[gul], C("#1c1b22"), 0.55)
-    for gx0, gdx in ((99, -0.55), (103, 0.25), (107, 0.6), (94, -0.3)):          # the great gullies cut from near the summit
+    for gx0, gdx in ((99, -0.5), (103, 0.3), (108, 0.7), (92, -0.25)):          # the great gullies cut from near the summit
         x, y = float(gx0), float(prof[gx0] + 3)
         for k in range(int(r.uniform(26, 44))):
             x += gdx + 0.45 * math.sin(k * 0.3 + gx0) + r.uniform(-0.3, 0.3); y += 1
@@ -1931,30 +1931,63 @@ def highlands(seed=72):
     arr[scree] = mix(arr[scree], C("#7a7680"), 0.4)
     rim(arr, m, "#a39fa3", 0.35)
     # mist lying on its shoulders
-    for mx, my, rx, ry, a_ in ((70, 60, 22, 4.5, 0.75), (136, 58, 24, 5, 0.7), (112, 40, 12, 3, 0.45), (40, 80, 44, 4, 0.4)):
+    for mx, my, rx, ry, a_ in ((70, 60, 22, 4.5, 0.75), (128, 52, 14, 4, 0.45), (112, 40, 12, 3, 0.45), (40, 80, 44, 4, 0.4)):
+        mist = np.clip(1 - np.hypot((XX - mx) / rx, (YY - my) / ry), 0, 1) * np.clip(0.6 + anoise(rng, 6, 2, 2) * 0.5, 0, 1)
+        arr[:] = mix(arr, C("#a39fa3"), (mist * a_)[..., None])
+    # the glen's walls: steep, uneven slopes closing in on both sides, the peak standing at the head of the glen
+    def wall(pts_, lit_, side):
+        px_, py2 = [], []
+        for (x0, y0), (x1, y1) in zip(pts_[:-1], pts_[1:]):
+            px_ += [x0, (x0 + x1) / 2 + r.uniform(-1, 1)]; py2 += [y0 + r.uniform(-1.5, 1.5), (y0 + y1) / 2 + r.choice((-1, 1)) * r.uniform(1, 3)]
+        px_.append(pts_[-1][0]); py2.append(pts_[-1][1])
+        pr = np.interp(xs, px_, py2, left=999, right=999) + _kinked(r, 0, 0, seg=(2, 5), jit=0.8, amp=0.9)
+        wm, wt = profile_relief(np.zeros_like(arr), rng, pr, "#ffffff", "#808080", "#000000", light_from=-1, crisp=False, gully=1.2)
+        foot = 93 + noise1(rng, W, ((8, 2.5), (3, 1))) + (np.clip(44 - xs, 0, None) if side < 0 else np.clip(xs - 112, 0, None)) * 0.35
+        wm &= YY < foot[None, :]
+        wt = gaussian_filter(wt, 1.2)
+        wd = YY - pr[None, :]
+        tone = np.clip(0.42 + (wt - 0.5) * 0.8 + anoise(rng, 10, 4, 2) * 0.1 + lit_, 0, 1)
+        col = mix(ramp(tone, ["#15110e", "#2a2019", "#36291f", "#584230", "#6e533a"]), ramp(tone, ["#121a15", "#1f2e25", "#2a3d31", "#3a5241", "#4c6440"]),
+                  np.clip(0.5 + anoise(rng, 14, 6, 2) * 0.6, 0.1, 0.9)[..., None])
+        arr[wm] = col[wm]
+        vs_ = gaussian_filter(rng.normal(size=(H, W)), (6, 0.8)); vs_ /= vs_.std()
+        crag = wm & ((wd < 5 + anoise(rng, 3, 2, 2) * 3) | (vs_ > 1.6)) & (anoise(rng, 2.5, 1.5, 2) > 0.1)
+        arr[crag] = ramp(np.clip(0.35 + (wt[crag] - 0.5) * 1.0, 0, 1), ["#1c1b22", "#2b2a33", "#3d3b46", "#57545e"])
+        gq = wm & (vs_ < -1.3) & (wd > 4)
+        arr[gq] = mix(arr[gq], C("#0b0908"), 0.45)
+        rim(arr, wm, "#a39fa3", 0.5)
+        return wm
+    wallL = wall([(-6, 34), (4, 38), (12, 46), (18, 50), (24, 60), (30, 66), (34, 76), (40, 84), (46, 92), (52, 100)], 0.05, -1)
+    wallR = wall([(106, 100), (112, 91), (117, 84), (121, 76), (125, 72), (129, 63), (134, 57), (139, 47), (145, 42), (150, 38)], 0.12, 1)
+    for mx, my, rx, ry, a_ in ((26, 58, 24, 4, 0.45),):
         mist = np.clip(1 - np.hypot((XX - mx) / rx, (YY - my) / ry), 0, 1) * np.clip(0.6 + anoise(rng, 6, 2, 2) * 0.5, 0, 1)
         arr[:] = mix(arr, C("#a39fa3"), (mist * a_)[..., None])
     # the moor: level, russet and heather-brown tussock
-    mo = below(hz)
+    mo = below(hz) & ~(wallL | wallR)
     dd = (YY - 86) / 52
-    arr[mo] = ramp(np.clip(0.5 + anoise(rng, 12, 2, 3) * 0.14 + dd * 0.2, 0, 1), ["#2a2019", "#36291f", "#463426", "#574660", "#584230", "#6e533a", "#8a6a48"])[mo]
+    arr[mo] = ramp(np.clip(0.5 + anoise(rng, 12, 2, 3) * 0.14 + dd * 0.2, 0, 1), ["#2a2019", "#36291f", "#463426", "#584230", "#4c6440", "#6e533a", "#8a6a48"])[mo]
     heath = mo & (anoise(rng, 9, 2, 2) > 0.75)
-    arr[heath] = mix(arr[heath], C("#574660"), 0.45)
+    arr[heath] = mix(arr[heath], C("#463426"), 0.45)
     wetm = mo & (anoise(rng, 14, 1.2, 2) > 1.05)
-    arr[wetm] = mix(arr[wetm], C("#7a7680"), 0.45)
+    arr[wetm] = mix(arr[wetm], C("#3a5241"), 0.4)
     # the river, winding toward us and widening, the sky lying on it
-    rv = [(124, 87), (116, 89), (104, 91), (92, 93), (84, 96), (90, 100), (96, 104), (84, 109), (62, 113), (44, 118), (38, 124),
-          (48, 131), (52, 137), (46, 144)]
+    rv = [(96, 88), (90, 90), (82, 92), (76, 95), (80, 99), (90, 103), (92, 107), (82, 111), (64, 115), (48, 119), (40, 125),
+          (48, 131), (54, 137), (48, 144)]
     rpts = []
     for (x0, y0), (x1, y1) in zip(rv[:-1], rv[1:]):
         for k in range(5): tq = k / 5; rpts.append((x0 + (x1 - x0) * tq + r.uniform(-0.4, 0.4), y0 + (y1 - y0) * tq))
-    rws = [1.0 + ((p_[1] - 86) / 56) ** 1.3 * 12 for p_ in rpts]
-    river = curve_mask(rpts, rws, smooth=0.7) & mo
-    arr[river] = ramp(np.clip(0.55 + noise2(rng, 2, 1)[river] * 0.1 - (YY[river] - 86) / 200, 0, 1), ["#3d3b46", "#57545e", "#7a7680", "#a39fa3"])
-    rip = river & (anoise(rng, 6, 0.7, 2) > 0.8)
-    arr[rip] = mix(arr[rip], C("#cfdbe2"), 0.4)
-    bank = (distance_transform_edt(~river) < 1.3) & ~river & mo
-    arr[bank] = mix(arr[bank], C("#1f1813"), 0.5)
+    rws = [(0.9 + ((p_[1] - 86) / 56) ** 1.3 * 11) * (0.75 + 0.45 * abs(math.sin(k * 0.37 + 0.8))) for k, p_ in enumerate(rpts)]
+    river = curve_mask(rpts, rws, smooth=0.7)
+    river = (gaussian_filter(river.astype(float), 0.6) + noise2(rng, 1.2, 2) * 0.12 > 0.5) & mo     # banks undercut and uneven
+    arr[river] = ramp(np.clip(0.35 + noise2(rng, 2, 1)[river] * 0.08, 0, 1), ["#15110e", "#1c1b22", "#2b2a33", "#3d3b46"])
+    skyl = river & (anoise(rng, 8, 0.8, 2) > 0.35)                 # the grey sky lying on the dark water
+    arr[skyl] = mix(arr[skyl], C("#7a7680"), 0.5)
+    glint = river & (anoise(rng, 5, 0.6, 2) > 1.1)
+    arr[glint] = mix(arr[glint], C("#cfdbe2"), 0.45)
+    bank = (distance_transform_edt(~river) < 1.5) & ~river & mo
+    arr[bank] = mix(arr[bank], C("#15110e"), 0.55)
+    lip = bank & (np.roll(river, -2, 0)) & (noise2(rng, 1, 1) > -0.2)
+    arr[lip] = mix(arr[lip], C("#4c6440"), 0.5)
     # tussocks, bigger toward us
     for _ in range(80):
         x, y = r.uniform(-2, W + 2), r.uniform(88, H + 2)
@@ -1975,7 +2008,7 @@ def highlands(seed=72):
         arr[sh] = mix(arr[sh], C("#15110e"), 0.5)
     # the cottage at the mountain's foot: white walls, dark slate roof, one lit window
     emit = new_emit()
-    cx, cy = 126, int(hz[126]) + 2
+    cx, cy = 102, int(hz[102]) + 2
     arr[cy - 3:cy + 1, cx - 4:cx + 4] = C("#cfdbe2")
     arr[cy - 3:cy + 1, cx + 3] = C("#a39fa3")
     for k in range(3): arr[cy - 4 - k, cx - 5 + k:cx + 5 - k] = C("#3d3b46" if k < 2 else "#7a7680")
@@ -1985,7 +2018,7 @@ def highlands(seed=72):
     emit[cy - 2, cx + 1] = list(C("#f4dca0")) + [255]
     arr[cy + 1, cx - 5:cx + 6] = mix(arr[cy + 1, cx - 5:cx + 6], C("#15110e"), 0.4)
     # broken light: one patch of sun on the moor
-    sunp = np.exp(-(((XX - 40 - (YY - 100) * 0.6) / 18) ** 2 + ((YY - 100) / 6) ** 2))
+    sunp = np.exp(-(((XX - 70 - (YY - 104) * 0.6) / 18) ** 2 + ((YY - 104) / 6) ** 2))
     arr[mo] = mix(arr, mix(arr * np.array([1.4, 1.25, 1.0]), C("#c99f68"), 0.25), (sunp * 0.9)[..., None])[mo]
     warm = sunp * 0.7 + glow(cx + 1, cy - 2, 10) * 0.5
     def post(img): birds(img, r, 2, "#1c1b22", (30, 40, 60, 54))
@@ -3330,7 +3363,7 @@ def trade_winds(seed=105):
     shelf = planet & (landv > -0.12) & ~cont
     arr[shelf] = mix(arr[shelf], C("#587378"), 0.35)
     relief = np.clip(0.45 + landv * 0.7 + gaussian_filter(cn2, 1.0) * 0.1, 0, 1)
-    arr[cont] = ramp(relief, ["#2a3d31", "#3a5241", "#4c6440", "#4c6440", "#66804f"])[cont]
+    arr[cont] = mix(ramp(relief, ["#1f2e25", "#2a3d31", "#36291f", "#3a5241", "#584230"]), C("#33495f"), 0.2)[cont]
     rim(arr, cont, "#cfdbe2", 0.55)
     shore = cont & ~(np.roll(cont, 1, 0) & np.roll(cont, -1, 0) & np.roll(cont, 1, 1) & np.roll(cont, -1, 1))
     arr[shore] = mix(arr[shore], C("#a9bcbc"), 0.5)

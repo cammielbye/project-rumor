@@ -1,6 +1,6 @@
 # Locked landscape art
 
-Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round: 19 more, including Bluff and Fumarole ("lock if its close"). Third round: 13 more. Grove is the breeze version ("grove with breeze, no rain is good, lock"), which should be 010-grove.png. Do not repaint these. Fourth round: 11 more. Grove is locked but still being fixed at Cam's request (trunks); Bedrock is on hold.
+Cam, Dec 9, first round: "these are all either perfect or very close, close enough that I want to lock and move on". Second round: 19 more, including Bluff and Fumarole ("lock if its close"). Third round: 13 more. Grove is the breeze version ("grove with breeze, no rain is good, lock"), which should be 010-grove.png. Do not repaint these. Fourth round: 11 more. Grove is locked but still being fixed at Cam's request (trunks); Bedrock is on hold. Fifth round: Rainforest ("just needs rain and its good to lock").
 
 - 001 Glacier
 - 003 Lava Field
@@ -45,6 +45,7 @@ Cam, Dec 9, first round: "these are all either perfect or very close, close enou
 - 043 Twin Peaks
 - 044 Mirage
 - 045 Caldera Lake
+- 046 Rainforest
 - 047 Geyser Basin
 - 048 Red Canyon
 - 049 Archipelago

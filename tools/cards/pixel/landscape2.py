@@ -261,12 +261,14 @@ def lava_field(seed=3):
     # glowing seams: cracks between cooled plates, hairline far off, wider and brighter near
     emit = np.zeros((H, W, 4))
     cells = rng.uniform([-10, 78], [W + 10, H + 10], (34, 2))
-    d = np.sqrt(((XX[..., None] - cells[:, 0]) ** 2) + ((YY[..., None] - cells[:, 1]) * 2.2) ** 2)
+    wx = XX + gaussian_filter(rng.normal(size=(H, W)), 5) * 40 + gaussian_filter(rng.normal(size=(H, W)), 2.5) * 6   # warp the plates
+    wy = YY + gaussian_filter(rng.normal(size=(H, W)), 5) * 16 + gaussian_filter(rng.normal(size=(H, W)), 2.5) * 2.5    # so seams wander
+    d = np.sqrt(((wx[..., None] - cells[:, 0]) ** 2) + ((wy[..., None] - cells[:, 1]) * 2.2) ** 2)
     ds = np.sort(d, -1); gap = ds[..., 1] - ds[..., 0]
     depth = np.clip((YY - 78) / 60, 0, 1)
     wob = noise2(rng, 2, 2) * 0.5
-    seam = (gap < 0.25 + depth * 1.6 + wob) & field
-    seam &= rng.random((H, W)) < (0.55 + depth * 0.4)
+    seam = (gap < 0.45 + depth * 1.7 + wob) & field
+    seam &= rng.random((H, W)) < (0.82 + depth * 0.18)
     core = (gap < depth * 0.7) & seam
     for y, x in zip(*np.nonzero(seam)):
         t = depth[y, x]

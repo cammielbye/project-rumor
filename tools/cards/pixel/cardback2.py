@@ -198,6 +198,9 @@ def render(level, name, seed, ink_colours=None, font=None):
 
     # the name in gold leaf on the glass, at the card's centre
     big = Image.new("L", (W * 8, H * 8)); bd = ImageDraw.Draw(big)
+    CINZEL = str(pathlib.Path(__file__).parent / "fonts" / "cinzel-400.woff")
+    if font is None and level == 3:
+        font = (CINZEL, 190, 0.0)      # Cam, Dec 9: gold Cinzel capitals for the working back
     fpath, fsize, shear = font or (FONT, 230 if level > 1 else 260, 0.22)
     font = ImageFont.truetype(fpath, fsize)
     tb = bd.textbbox((0, 0), "Rumor", font=font); tw, th = tb[2] - tb[0], tb[3] - tb[1]

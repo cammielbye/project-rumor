@@ -2,9 +2,9 @@
 # python3 pipstyles_table.py OUTDIR
 import sys, json, pathlib
 from PIL import Image, ImageDraw, ImageFont
-from pipstyles import ROOT, opt_current, opt_bar, opt_grid, opt_rail, CW, CH
+from pipstyles import ROOT, opt_current, opt_bar, opt_grid, opt_rail, opt_overlay, CW, CH
 
-OPTS = [("A  Today's place, bigger", opt_current), ("B  Four-section bar", opt_bar), ("E  2x2 grid (Claude's)", opt_grid), ("F  Side rail (Claude's)", opt_rail)]
+OPTS = [("G  On the art, no ring", opt_overlay), ("G2 On the art, with ring", lambda c: opt_overlay(c, ring=True)), ("A  Today's place, bigger", opt_current), ("E  2x2 grid (Claude's)", opt_grid)]
 THEIRS = ["Ocean", "Deep Lake", "Glacier", "Mangrove"]
 YOURS = ["Origin", "Caldera Lake", "Volcano", "Twin Peaks"]
 

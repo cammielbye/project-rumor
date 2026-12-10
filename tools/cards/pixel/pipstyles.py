@@ -25,9 +25,9 @@ def glyph(size, el, col=None, width=1):
         y = round(s * (0.42 if el == "earth" else 0.6)); d.line([(m - 1, y), (s - m + 1, y)], fill=c, width=width)
     return im
 
-def disc(size, el, width=1):
+def disc(size, el, width=1, alpha=255, ring=True):
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.ellipse([0, 0, size - 1, size - 1], fill=(16, 18, 17, 255), outline=(194, 197, 184, 255))
+    d.ellipse([0, 0, size - 1, size - 1], fill=(10, 11, 10, alpha), outline=(194, 197, 184, 255) if ring else None)
     g = glyph(size - 6, el, width=width); im.alpha_composite(g, (3, 3))
     return im
 
@@ -150,7 +150,16 @@ def opt_rail(card):
     textbox(im, 165, 214)
     return im
 
-OPTIONS = [("A  Today's place, bigger", opt_current), ("B  Four-section bar", opt_bar), ("C  Full art, faint quadrants", opt_fullart), ("C2 Full art, stronger symbols", lambda c: opt_fullart(c, 0.78)),
+def opt_overlay(card, alpha=215, ring=False):
+    """G: A's discs moved onto the foot of the art, on slightly see-through black circles, so the text box keeps its room."""
+    im = base(card); name(im, card); place_art(im, card)
+    ps = pips_sorted(card); size = 25; gap = 4; tw = len(ps) * size + (len(ps) - 1) * gap; x = (CW - tw) // 2
+    for p in ps: im.alpha_composite(disc(size, p, width=2, alpha=alpha, ring=ring), (x, 160 - size - 4)); x += size + gap
+    textbox(im, 165, 214)
+    return im
+
+OPTIONS = [("G  On the art, no ring", opt_overlay), ("G2 On the art, with ring", lambda c: opt_overlay(c, ring=True)),
+           ("A  Today's place, bigger", opt_current), ("B  Four-section bar", opt_bar), ("C  Full art, faint quadrants", opt_fullart), ("C2 Full art, stronger symbols", lambda c: opt_fullart(c, 0.78)),
            ("D  Tinted stripes only", opt_stripes), ("E  2x2 grid (Claude's)", opt_grid), ("F  Side rail (Claude's)", opt_rail)]
 SAMPLE = ["Glacier", "Volcano", "Caldera Lake", "Ocean", "Origin"]
 

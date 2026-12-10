@@ -1,4 +1,4 @@
-# The First Contest · playtest table
+# Rumor (formerly The First Contest) · playtest table
 
 A browser table for playtesting one contest, at one link, with no download and no
 accounts. The **Friend / Computer** switch in the top bar picks who you play:
@@ -21,7 +21,7 @@ single-pip cards can be played on an opponent's world (Cam). `node scripts/test-
 `node scripts/sim-branch-b.mjs 120` plays computer-v-computer contests (`NOAWAY=1` turns the blockers off to
 compare). The table deals binders by the same stages, chosen at the top (mid by default, Nov 23: Cam didn't want
 to playtest with a binder that has so many 3-pip cards). It doesn't touch the main table. Friend mode needs the GitHub Pages copy.
-On GitHub Pages: https://cammielbye.github.io/project-the-first-contest/branch-b/
+On GitHub Pages: https://cammielbye.github.io/project-rumor/branch-b/
 Since Dec 1 the table's cards wear the framework set's look: pixel art, a 2 mm corner and the matte rarity borders
 (`branch-b/js/cards-b.js`, styles at the end of `branch-b/css/b.css`). The art is in `branch-b/img/pixel/table/`, made by
 `python3 tools/cards/pixel/table_art.py`: cards whose names are in the 100-card pool reuse that card's scene, the nine

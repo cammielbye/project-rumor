@@ -88,7 +88,7 @@ def opt_bar(card):
             gs = 22 if n == 1 else 16; gap = 1
             tw = n * gs + (n - 1) * gap; gx = x + (w - 2 - tw) // 2
             for _ in range(n):
-                im.alpha_composite(glyph(gs, el, width=2), (gx, y0 + (h - gs) // 2)); gx += gs + gap
+                im.alpha_composite(glyph(gs, el, width=2 if n == 1 else 1), (gx, y0 + (h - gs) // 2)); gx += gs + gap
         else:
             gs = 15
             for k in range(n):

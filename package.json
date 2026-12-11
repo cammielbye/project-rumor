@@ -10,6 +10,7 @@
     "sim3": "node scripts/sim3.mjs",
     "test:rules": "node scripts/test-rules3.mjs",
     "sim": "node sim/sim.js",
-    "sim:test": "node sim/test-rules.js"
+    "sim:test": "node sim/test-rules.js",
+    "test:c": "node scripts/test-branch-c.mjs"
   }
 }

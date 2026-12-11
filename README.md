@@ -11,6 +11,15 @@ accounts. The **Friend / Computer** switch in the top bar picks who you play:
   straight to it.
 
 
+**Rumor sandbox table, Branch C (Dec 11).** `branch-c/` is a two-players-on-one-screen table for Branch C, the main
+branch, made for Cam's Dec 10 ask to get back to a playable state. It keeps only what Cam has settled (single-sided
+cards, 2×2 worlds, an open binder of 15 to 24 with no drawing, one binder for all rounds with a void, returns to the
+owner's binder, the stake, conceding any time) and leaves the rest to the players by hand: who wins a round, plays
+per round (a counter, default 5), face-down play, and anything a card does. Cards are the 86 locked landscapes on the
+Dec 10 face (full-art fade, Cinzel name, affinity discs on the art's foot); pips and rarities are the Nov 23 pool's,
+as placeholders. State in `branch-c/js/state-c.js`, checked by `node scripts/test-branch-c.mjs`. On GitHub Pages:
+https://cammielbye.github.io/project-rumor/branch-c/
+
 **Branch B table (Nov 23).** `branch-b/` is a separate copy of the table for Branch B, the path where you play
 a landscape and later flip it to use its force (the Branch B doc on claude.ai). It has the main table's look and
 its three ways to play: against the computer, two players on one screen, and a friend online (PeerJS, rooms

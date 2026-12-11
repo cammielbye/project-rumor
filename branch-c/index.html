@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rumor sandbox table</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/c.css?v=2026-12-11b">
+  <!-- ?v= makes a browser fetch fresh files after each update; bump it with every change -->
+  <script type="importmap">{"imports": {"./js/state-c.js": "./js/state-c.js?v=2026-12-11b", "./js/cards-c.js": "./js/cards-c.js?v=2026-12-11b", "./js/face-c.js": "./js/face-c.js?v=2026-12-11b"}}</script>
+  <script type="module" src="js/app-c.js?v=2026-12-11b"></script>
+</head>
+<body>
+  <header id="top">
+    <h1>Rumor <span>sandbox table</span></h1>
+    <div class="modes" id="stages" role="group" aria-label="Binders for the next contest">
+      <button data-act="stage" data-stage="early">Early</button>
+      <button data-act="stage" data-stage="mid">Mid</button>
+      <button data-act="stage" data-stage="late">Late</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div class="tools">
+      <button data-act="undo" id="undoBtn">Undo</button>
+      <button data-act="rules">Rules</button>
+      <button data-act="new" class="warn">New contest</button>
+    </div>
+  </header>
+  <main id="main">
+    <section id="table" aria-label="Table">
+      <div class="side top" id="side1"></div>
+      <div class="bar" id="bar"></div>
+      <div class="side bottom" id="side0"></div>
+    </section>
+    <aside id="panel" aria-label="Binder and log"></aside>
+  </main>
+  <div id="preview" hidden></div>
+  <div id="overlay" hidden></div>
+</body>
+</html>

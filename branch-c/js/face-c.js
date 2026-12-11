@@ -1,0 +1,36 @@
+// Card faces for the Branch C sandbox table, after the card art canvas (Dec 10): the locked landscape fills the card
+// (full art, fading to dark at the foot), the name in Cinzel at the top, the affinity discs on the foot of the art
+// (Cam's pick), one matte rarity border with a thin black line inside, a 2 mm corner (10 px on 320). Only the art is
+// pixelated; the discs and lettering stay crisp. No rules text yet: Branch C's cards aren't designed.
+import { card, sortPips } from "./state-c.js";
+
+const GLYPH = {
+  water: ["M3.5 5 H20.5 L12 20.5 Z", "#7FA7B5"],
+  earth: ["M3.5 5 H20.5 L12 20.5 Z M3 11.5 H21", "#A88F6B"],
+  fire: ["M12 3.5 L20.5 19 H3.5 Z", "#D0663F"],
+  air: ["M12 3.5 L20.5 19 H3.5 Z M3 12.5 H21", "#D5D8CC"],
+};
+export const RCOL = { C: "#85837D", B: "#86A08C", A: "#A88FB0", S: "#C99C62" };
+export const RWORD = { C: "common", B: "uncommon", A: "rare", S: "pinnacle" };
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+const glyph = (el, sc, dx = 0) => {
+  const [d, c] = GLYPH[el];
+  return `<g transform="translate(${(16 - 12 * sc + dx).toFixed(2)} ${(16.4 - 12 * sc).toFixed(2)}) scale(${sc})" fill="none" stroke="${c}" stroke-width="2.1" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt"><path d="${d}"/></g>`;
+};
+// One disc per pip. "water|earth" counts as either: both symbols, side by side. "any" is the sharp black square.
+function disc(p) {
+  let inner;
+  if (p === "any") inner = `<path d="M10 10 H22 V22 H10 Z" fill="#000" stroke="#E6E1D3" stroke-width="1.2" stroke-linejoin="miter"/>`;
+  else if (p.includes("|")) { const [a, b] = p.split("|"); inner = glyph(a, 0.5, -5.2) + glyph(b, 0.5, 5.2); }
+  else inner = glyph(p, 0.78);
+  return `<svg class="disc" viewBox="0 0 32 32" role="img" aria-label="${esc(p.replace("|", " or "))}"><circle cx="16" cy="16" r="15.4" fill="rgba(10,11,10,0.84)"/><circle cx="16" cy="16" r="14.6" fill="none" stroke="#E6E1D3" stroke-width="1.1"/>${inner}</svg>`;
+}
+
+export const artSrc = (c) => `../img/landscapes/${c.img}_1x.png`;
+export function face(no) {
+  const c = card(no);
+  return `<div class="face" style="--rc:${RCOL[c.r]}"><div class="art"><img src="${artSrc(c)}" alt="" draggable="false"></div><div class="nm">${esc(c.n)}</div><div class="pips">${sortPips(c.p).map(disc).join("")}</div><div class="ring"></div></div>`;
+}
+export const back = () => `<div class="face back"><img src="img/back.png" alt="" draggable="false"></div>`;
+export const pipWords = (no) => { const p = sortPips(card(no).p); return p.length ? p.map((x) => x.replace("|", " or ")).join(", ") : "no pips"; };

@@ -137,5 +137,15 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(D.returnCard(s, s.P[0].worlds[0][0].id) && s.P[0].binder.includes(ones[0]), "returns go to the owner's binder");
 }
 
+// the level budget tool (scripts/level-budget-d.mjs)
+{
+  const { bestSpend, spendContest } = await import("./level-budget-d.mjs");
+  ok(bestSpend([1, 1, 2], 3).sum === 3 && bestSpend([1, 1, 2], 3).pick.length === 2, "budget: fills the turn with fewest cards");
+  ok(bestSpend([3, 4], 2).sum === 0, "budget: nothing fits, nothing played");
+  const r = spendContest([...ones.slice(0, 12), ...twos.slice(0, 3)]);
+  ok(r[0].levels === 15 && r[1].levels === 3 && r[2].levels === 0, "budget: an early binder of 18 levels runs dry in round 2");
+  ok(spendContest(B0).every((x) => x.levels <= 15), "budget: no round spends more than 15 levels");
+}
+
 console.log(`${n - fails}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

@@ -18,10 +18,11 @@ const glyph = (el, sc, dx = 0) => {
   const [d, c] = GLYPH[el];
   return `<g transform="translate(${(16 - 12 * sc + dx).toFixed(2)} ${(16.4 - 12 * sc).toFixed(2)}) scale(${sc})" fill="none" stroke="${c}" stroke-width="2.1" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt"><path d="${d}"/></g>`;
 };
-// The wildcard ("any") pip, Cam's pick on Dec 16 ("I think I like two bars close the best"): fire's up triangle and
-// water's down triangle drawn in one square, each split between its two elements (the up one fire and air, the down one
-// water and earth, in evened colours so none is louder), each tip stopping at the other triangle's base, with two close
-// bars, earth's brown above air's light. Replaces the black square. Made in tools/cards/face/anyglyph.mjs (option K9).
+// The wildcard ("any") pip, Cam's pick on Dec 16 ("nvm let's just do the pairs evened. I change my mind. single white
+// bar."): fire's up triangle and water's down triangle drawn in one square, each split between its two elements (the up
+// one fire and air, the down one water and earth, in evened colours so none is louder), each tip stopping at the other
+// triangle's base, with one light bar through the middle. Replaces the black square. Made in
+// tools/cards/face/anyglyph.mjs (option K2).
 const ANY = (() => {
   const EV = { water: "#8AA3AC", earth: "#A88F6B", fire: "#B07560", air: "#C4C7BC" };
   const s = (c) => `fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="butt"`;
@@ -29,7 +30,7 @@ const ANY = (() => {
   return `<defs><clipPath id="anyL"><rect x="0" y="0" width="16" height="32"/></clipPath><clipPath id="anyR"><rect x="16" y="0" width="16" height="32"/></clipPath></defs>` +
     `<path d="${U}" ${s(EV.fire)} clip-path="url(#anyL)"/><path d="${U}" ${s(EV.air)} clip-path="url(#anyR)"/>` +
     `<path d="${D}" ${s(EV.water)} clip-path="url(#anyL)"/><path d="${D}" ${s(EV.earth)} clip-path="url(#anyR)"/>` +
-    `<path d="M7.2 14.2 H24.8" ${s(EV.earth)}/><path d="M7.2 17.8 H24.8" ${s(EV.air)}/>`;
+    `<path d="M7.2 16 H24.8" ${s("#E6E1D3")}/>`;
 })();
 // One disc per pip. "water|earth" counts as either: both symbols, side by side. "any" is ANY above.
 function disc(p) {

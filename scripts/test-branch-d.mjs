@@ -126,7 +126,10 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   D.lock(s); D.lock(s); // turn 4
   ok(s.round === 1 && s.turn === 5, "five turns to a round");
   D.lock(s); D.lock(s); // turn 5
-  ok(s.round === 2 && s.wins[0] === 1, "most world points at the end of turn 5 wins the round");
+  ok(s.wins[0] === 1 && s.between, "most world points at the end of turn 5 wins the round");
+  ok(s.P[0].worlds[0].filter(Boolean).length === 4, "the last table stays in view until the players move on");
+  ok(!D.apply(s, D.active(s), { t: "lock" }), "no moves between rounds");
+  ok(D.apply(s, 1, { t: "next" }) && s.round === 2 && !s.between, "either player moves on to the next round");
   ok(s.P[0].worlds.length === 1 && s.P[0].worlds[0].every((x) => !x), "the table clears for the next round");
   ok(s.P[0].voidPile.length === 4 && s.P[1].voidPile.length === 3, "the round's cards go to the void");
   ok(s.turn === 1 && s.lead === 1, "the alternation carries on into the next round");
@@ -137,6 +140,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
 {
   const s = fresh();
   for (let k = 0; k < 10; k++) { D.lock(s); }
+  D.nextRound(s);
   ok(s.round === 2 && s.wins[0] === 0 && s.wins[1] === 0 && s.rounds[0].winner === -1, "nothing played: a tied round");
 }
 
@@ -158,7 +162,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(D.concede(s, 1), "concede any time, even mid-turn");
   ok(s.over.winner === 0 && s.over.conceded, "conceding pays as if you lost");
   ok(s.P[0].binder.includes(ones[0]) && !s.P[0].played.includes(ones[0]), "a card still face down was never played");
-  ok(D.claimable(s).length === 0, "the loser played nothing, so nothing to take");
+  ok(D.claimable(s).length === 0 && D.nothingTaken(s), "the loser played nothing, so nothing to take, and the stake is settled");
 }
 {
   const s = fresh();

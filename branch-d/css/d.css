@@ -163,40 +163,51 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); tex
   .box .one .face { zoom: .7; }
 }
 
-/* Phones (Dec 16): the other player's worlds small at the top, the turn bar, your worlds, and your binder as one row
-   you swipe along the bottom, so your world is never under the binder. */
+/* The binder (Dec 16): rough, dark, well-worn leather pages, no rings; each card sits in a see-through pocket attached
+   to the page, open on one side so the card slides in from the side, like a modern side-loading trade binder. */
+.book { background: #140d09 url("../../img/binder-leather-worn.jpg") center / 520px; box-shadow: inset 0 0 22px rgba(0,0,0,.75); }
+.page { background: #241812 url("../../img/binder-leather-worn.jpg") 37% 61% / 520px; border-radius: 6px; padding: 10px; box-shadow: inset 0 0 0 1px rgba(140,104,76,.28), inset 0 0 16px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.5); }
+.page:nth-child(2n) { background-position: 72% 18%; } .page:nth-child(3n) { background-position: 12% 84%; }
+.pg { gap: 9px; }
+.pno { color: #9c8a78; }
+.pocket { position: relative; background: rgba(0,0,0,.28); box-shadow: none; border-radius: 2px; }
+.pocket::after { content: ""; position: absolute; inset: -4px; pointer-events: none; border-radius: 2px;
+  border: 1px solid rgba(214,224,230,.32); border-left-color: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+  background: linear-gradient(118deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.05) 22%, rgba(255,255,255,0) 40%, rgba(255,255,255,0) 62%, rgba(255,255,255,.09) 70%, rgba(255,255,255,0) 78%, rgba(255,255,255,.05) 100%); }
+.pocket::before { content: ""; position: absolute; top: -4px; bottom: -4px; left: -4px; width: 3px; pointer-events: none; z-index: 2;
+  background: linear-gradient(90deg, rgba(214,224,230,.32), rgba(214,224,230,0)); } /* the open edge, where the card slides in */
+.pocket.card:hover { filter: none; } .pocket.card:hover::after { border-color: rgba(214,224,230,.4); border-left-color: transparent; }
+.pocket.dim .face { opacity: .4; } .pocket.dim { opacity: 1; }
+.phone { display: none; }
+
+/* Phones (Dec 16): the table and the binder are two screens; "Binder" opens yours, picking a card brings you back to
+   the table to place it. */
 @media (max-width: 700px) {
-  :root { --tz: .18; --bz: .3; }
-  header#top { gap: 8px; } .status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .who { padding: 3px 8px; gap: 6px; align-items: center; } .who .nm { font-size: 14px; white-space: nowrap; } .who .first { font-size: 11px; white-space: nowrap; } .who .pts { font-size: 11px; }
-  #table { gap: 6px !important; }
-  .bar { padding: 6px 8px; gap: 6px; } .bar .btns button { padding: 7px 10px; }
+  :root { --tz: .21; --bz: .42; }
+  .phone { display: revert; } .btns.phone { display: flex; }
   body { grid-template-rows: auto 1fr; }
-  header#top { flex-wrap: nowrap; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); }
+  header#top { flex-wrap: nowrap; gap: 8px; padding: 6px 10px; padding-top: max(6px, env(safe-area-inset-top)); }
   header#top h1 { font-size: 20px; }
-  .status { order: 0; width: auto; font-size: 11px; line-height: 1.25; flex: 1; min-width: 0; }
+  .status { order: 0; width: auto; font-size: 11px; line-height: 1.25; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tools { gap: 6px; } .tools button { padding: 5px 9px; font-size: 13px; }
   #main { display: block; }
-  #table { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px calc(170px + env(safe-area-inset-bottom)); min-height: 0; background-size: 520px; }
-  .side.top { --tz: .1; flex-direction: column-reverse; }
-  .side.top .wn { display: none; }
-  .side.top .worlds { gap: 8px; }
+  body[data-screen="binder"] #table { display: none; }
+  body[data-screen="table"] #panel { display: none; }
+  #table { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px max(14px, env(safe-area-inset-bottom)); min-height: calc(100vh - 46px); box-sizing: border-box; background-size: 520px; }
+  .side.top { --tz: .15; flex-direction: column-reverse; }
   .side.top .tc .face .lv { transform: scale(2.6); }
-  .bar { position: sticky; top: 46px; z-index: 6; }
+  .who { padding: 3px 8px; gap: 6px; align-items: center; flex-wrap: nowrap; } .who .nm { font-size: 14px; white-space: nowrap; } .who .first { font-size: 11px; white-space: nowrap; }
+  .who .pts { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .who .pts .link { padding: 4px 2px; }
+  .bar { padding: 8px; gap: 8px; }
   .bar .say { font-size: 13px; line-height: 1.35; flex: 1 1 100%; }
-  .bar .btns { width: 100%; } .bar .btns .go { flex: 1; }
+  .bar .btns { width: 100%; } .bar .btns .go { flex: 1; } .bar .btns button { padding: 9px 12px; }
   .worlds { gap: 10px; }
-  #panel { position: fixed; left: 0; right: 0; bottom: 0; top: auto; max-height: none; height: auto; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); gap: 4px; z-index: 15; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,.55); }
-  #panel h2 { font-size: 14px; padding: 0 12px; }
-  #panel .hint { display: none; }
-  #panel .book { --bz: .25; }
   .tc .tag { font-size: 9px; bottom: 2px; }
-  .who { flex-wrap: nowrap; } .who .pts { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel { position: static; max-height: none; border: 0; padding: 10px 10px max(16px, env(safe-area-inset-bottom)); min-height: calc(100vh - 46px); box-sizing: border-box; }
+  #panel .back { align-self: flex-start; }
+  #panel h2 { font-size: 18px; }
   #panel h3, #panel .log { display: none; }
-  #panel .book { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 6px 12px 4px; background: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-  #panel .page, #panel .pg { display: contents; }
-  #panel .pno { display: none; }
-  #panel .pocket { flex: 0 0 auto; scroll-snap-align: start; }
-  #panel .pocket:not(.card) { display: none; }
+  #panel .book { grid-template-columns: 1fr; justify-items: center; gap: 10px; padding: 10px; }
+  #panel .pocket .face .lv { transform: scale(1.25); }
   .box { max-height: 82vh; }
 }

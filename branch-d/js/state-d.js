@@ -40,7 +40,7 @@ export const otherOf = (x) => 1 - x;
 export function newContest({ stage = "mid", first = 0, names = ["Player 1", "Player 2"], rng = Math.random, binders = null } = {}) {
   const P = [0, 1].map((x) => ({ name: names[x], binder: (binders ? binders[x] : binderFor(stage, rng)).slice(), voidPile: [], worlds: [emptyWorld()], played: [] }));
   for (const p of P) if (p.binder.length < MIN_BINDER || p.binder.length > MAX_BINDER) throw new Error(`a binder holds 15 to 24 cards, not ${p.binder.length}`);
-  const s = { stage, round: 1, turn: 1, lead: first, step: 0, wins: [0, 0], rounds: [], P, seq: 0, over: null, pending: [[], []], passed: [false, false], log: [] };
+  const s = { between: false, stage, round: 1, turn: 1, lead: first, step: 0, wins: [0, 0], rounds: [], P, seq: 0, over: null, pending: [[], []], passed: [false, false], log: [] };
   s.log.unshift(`Round 1, turn 1. ${names[first]} goes first.`);
   return s;
 }
@@ -60,7 +60,7 @@ export function locate(s, id) {
 
 // Place a card face down from your binder into an empty place in one of your own worlds, within the turn's levels.
 export function place(s, no, w, k) {
-  if (s.over) return false;
+  if (s.over || s.between) return false;
   const x = active(s), p = s.P[x], i = p.binder.indexOf(no), world = p.worlds[w];
   if (i < 0 || !world || k < 0 || k >= WORLD_SIZE || world[k]) return false;
   if (card(no).lv > budgetLeft(s, x)) return false;
@@ -80,7 +80,7 @@ export function unplace(s, id) {
 
 // Lock in what you placed, or pass if you placed nothing. When both have locked in, everything turns face up.
 export function lock(s) {
-  if (s.over) return false;
+  if (s.over || s.between) return false;
   const x = active(s), n = s.pending[x].length;
   s.passed[x] = n === 0;
   s.log.unshift(n ? `${s.P[x].name} placed ${n} card${n > 1 ? "s" : ""} face down.` : `${s.P[x].name} passed turn ${s.turn}.`);
@@ -128,9 +128,17 @@ function endRound(s) {
   s.rounds.push({ winner: w, points: pts, places: [placesOnTable(s, 0), placesOnTable(s, 1)] });
   if (w >= 0) s.wins[w]++;
   s.log.unshift(w < 0 ? `Round ${s.round} tied, ${pts[0]}–${pts[1]} in world points.` : `${s.P[w].name} won round ${s.round}, ${pts[w]}–${pts[otherOf(w)]} in world points${pts[0] === pts[1] ? `, with fewer places on the table (${placesOnTable(s, w)} to ${placesOnTable(s, otherOf(w))})` : ""}.`);
-  for (const side of [0, 1]) { for (const world of s.P[side].worlds) for (const t of world) if (t) s.P[t.owner].voidPile.push(t.no); s.P[side].worlds = [emptyWorld()]; }
   if (w >= 0 && s.wins[w] >= ROUNDS_TO_WIN) return finish(s, w, false);
   if (s.round >= 3 && s.wins[0] !== s.wins[1]) return finish(s, s.wins[0] > s.wins[1] ? 0 : 1, false);
+  // The round's last table stays in view until a player moves on (nextRound), so both can see how it ended.
+  s.between = true;
+  return true;
+}
+// After a round: its cards go to their owner's void and the next round starts.
+export function nextRound(s) {
+  if (!s.between || s.over) return false;
+  s.between = false;
+  for (const side of [0, 1]) { for (const world of s.P[side].worlds) for (const t of world) if (t) s.P[t.owner].voidPile.push(t.no); s.P[side].worlds = [emptyWorld()]; }
   if (s.round >= 3) s.log.unshift("Three rounds and still even: play another round.");
   s.round++; s.turn = 1; s.lead = otherOf(s.lead); s.step = 0; s.passed = [false, false];
   s.log.unshift(`Round ${s.round}, turn 1. ${s.P[s.lead].name} goes first.`);
@@ -165,11 +173,13 @@ function finish(s, winner, conceded) {
   for (const x of [0, 1]) for (const id of s.pending[x]) { const at = locate(s, id); if (at) { s.P[x].worlds[at.w][at.k] = null; s.P[x].binder.push(at.t.no); } }
   s.pending = [[], []];
   s.over = { winner, loser: otherOf(winner), conceded, claimed: null };
+  if (!s.P[s.over.loser].played.length) s.over.claimed = 0; // nothing was played, so nothing to take: the stake is settled
   s.log.unshift(`${s.P[winner].name} won the contest.`);
   return true;
 }
 // The stake (DUEL-32): one card of the winner's choice from the cards the loser played.
 export const claimable = (s) => (s.over && s.over.claimed === null ? s.P[s.over.loser].played.slice() : []);
+export const nothingTaken = (s) => !!s.over && s.over.claimed === 0;
 export function claim(s, no) {
   if (!claimable(s).includes(no)) return false;
   s.over.claimed = no;
@@ -181,12 +191,13 @@ export function claim(s, no) {
 // Every action names the seat that sent it; the host applies it only if that seat may act now.
 export function apply(s, seat, a) {
   if (!a || typeof a.t !== "string") return false;
-  const mine = !s.over && active(s) === seat;
+  const mine = !s.over && !s.between && active(s) === seat;
   switch (a.t) {
     case "place": return mine && place(s, a.no, a.w, a.k);
     case "unplace": return mine && unplace(s, a.id);
     case "lock": return mine && lock(s);
-    case "addWorld": return !s.over && addWorld(s, seat);
+    case "addWorld": return !s.over && !s.between && addWorld(s, seat);
+    case "next": return nextRound(s);
     case "concede": return concede(s, seat);
     case "claim": return !!s.over && s.over.winner === seat && claim(s, a.no);
     case "return": { const at = locate(s, a.id); return !!at && returnCard(s, a.id); }

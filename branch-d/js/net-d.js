@@ -33,7 +33,7 @@ function createLocalNet({ mode, room, onMessage, onStatus }) {
   };
   if (mode === "host") onStatus({ kind: "waiting" });
   else { onStatus({ kind: "connecting" }); ch.postMessage({ k: "hello" }); }
-  return { send: (d) => ch.postMessage({ k: "msg", from: mode, d }), isOpen: () => open };
+  return { send: (d) => ch.postMessage({ k: "msg", from: mode, d }), isOpen: () => open, close: () => { open = false; ch.close(); } };
 }
 
 export function createNet({ mode, room, peerOptions, onMessage, onStatus, local = false }) {
@@ -41,7 +41,7 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
   const Peer = window.Peer;
   if (!Peer) {
     onStatus({ kind: "error", message: "The connection library didn't load." });
-    return { send() {}, isOpen: () => false };
+    return { send() {}, isOpen: () => false, close() {} };
   }
 
   let peer = null;
@@ -134,5 +134,7 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
   if (mode === "host") startHost();
   else startGuest();
 
-  return { send, isOpen };
+  // Leaving a table frees its code, so it can be reopened at once and an old guest can't send moves into a new game.
+  const close = () => { clearTimeout(retryTimer); try { conn && conn.close(); } catch { /* fine */ } try { peer && peer.destroy(); } catch { /* fine */ } conn = null; };
+  return { send, isOpen, close };
 }

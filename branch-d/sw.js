@@ -1,7 +1,7 @@
 // Rumor, Branch D table: works without signal once it has been opened once (Dec 16, for the holidays).
 // Pages and code: the network first, so updates arrive; the saved copy when there's no signal.
 // Pictures and fonts: the saved copy first. Bump VERSION with every change to the table.
-const VERSION = "rumor-d-2026-12-17a";
+const VERSION = "rumor-d-2026-12-17d";
 const FILES = [
 "./",
 "index.html",
@@ -21,6 +21,7 @@ const FILES = [
 "../img/table-wood.jpg",
 "../img/binder-leather.jpg",
 "../img/binder-paper.jpg",
+"../img/binder-leather-worn.jpg",
 "css/cinzel-400.woff",
 "../img/landscapes/001-glacier_1x.png",
 "../img/landscapes/002-bedrock_1x.png",
@@ -129,7 +130,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.origin !== location.origin) return; // the connection broker for two-phone play: always live
-  e.respondWith(fetch(req).then((res) => {
+  e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match("index.html"))));

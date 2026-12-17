@@ -17,13 +17,17 @@ const params = new URLSearchParams(location.search);
 // mode: null (the start screen), "pass" (one phone), "host" or "guest" (two phones)
 let mode = null, S = null, undo = [], stage = store.get("bd:stage", "mid");
 const F = { net: null, room: null, status: "", linked: false };
-const ui = { sel: null, view: null, rules: false, voidOf: null, handover: true, claimSeen: false, join: false };
+// screen: on a phone the table and the binder are two screens (Cam, Dec 16: "the binder and the table should be two different UIs, its too small a screen to share")
+const ui = { sel: null, view: null, rules: false, voidOf: null, handover: true, claimSeen: false, join: false, screen: "table" };
 
 const online = () => mode === "host" || mode === "guest";
 const me = () => (mode === "host" ? 0 : mode === "guest" ? 1 : D.active(S));
 const myMove = () => !!S && !S.over && (!online() || D.active(S) === me());
+// Names: on two phones, "You" and "Them" label the sides; sentences use "You"/"They" with matching verbs.
 const name = (x) => (online() ? (x === me() ? "You" : "Them") : S.P[x].name);
+const subj = (x) => (online() ? (x === me() ? "You" : "They") : S.P[x].name);
 const nameOf = (x) => (online() ? (x === me() ? "you" : "they") : S.P[x].name);
+const v = (x, one, many) => (online() ? many : one); // "goes"/"go": on two phones both "You" and "They" take the plural verb
 
 // ---- starting -------------------------------------------------------------------------------------------------
 function startPass(resume) {
@@ -42,6 +46,7 @@ function startHost(resume) {
 }
 function startGuest(room) {
   stop(); mode = "guest"; F.room = room.toUpperCase(); S = null;
+  history.replaceState(null, "", `${location.pathname}?join=${F.room}${params.get("net") === "local" ? "&net=local" : ""}`); // a refresh rejoins
   Object.assign(ui, { sel: null, view: null, voidOf: null, handover: false, claimSeen: false, join: false });
   connect("guest"); render();
 }
@@ -69,7 +74,7 @@ function connect(role) {
   });
 }
 const sendState = () => F.net && F.net.send({ type: "state", v: D.viewFor(S, 1) });
-function stop() { F.net = null; F.linked = false; F.status = ""; }
+function stop() { if (F.net && F.net.close) F.net.close(); F.net = null; F.linked = false; F.status = ""; }
 function save() {
   if (mode === "pass") store.set("bd:pass", S);
   if (mode === "host") store.set("bd:host", { room: F.room, S });
@@ -107,7 +112,7 @@ function sideHTML(x) {
       return `<button class="slot ${target ? "target" : ""}" data-act="slot" data-side="${x}" data-w="${wi}" data-k="${k}" aria-label="empty place"${target ? "" : " tabindex=-1"}></button>`;
     }).join("")}</div>${note}</div>`;
   }).join("");
-  const lead = S.lead === x && !S.over ? ' <span class="first">goes first</span>' : "";
+  const lead = S.lead === x && !S.over ? ` <span class="first">${online() ? (x === me() ? "you go first" : "they go first") : "goes first"}</span>` : "";
   const on = !S.over && D.active(S) === x;
   return `<div class="who p${x + 1} ${on ? "on" : ""}"><span class="nm">${esc(name(x))}</span>${lead}
     <span class="pts">points <b>${D.points(S, x)}</b> · rounds <b>${S.wins[x]}</b> · binder ${p.binder.length} · <button class="link" data-act="void" data-side="${x}">void ${p.voidPile.length}</button></span></div>
@@ -115,15 +120,21 @@ function sideHTML(x) {
 }
 
 function barHTML() {
-  if (S.over) return `<div class="say"><b>${esc(name(S.over.winner))}</b> won the contest${S.over.conceded ? ` (${esc(nameOf(S.over.loser))} conceded)` : ""}.</div>${mode !== "guest" ? '<div class="btns"><button data-act="menu" class="go">New contest</button></div>' : ""}`;
+  if (S.over) return `<div class="say"><b>${esc(subj(S.over.winner))}</b> won the contest${S.over.conceded ? ` (${esc(nameOf(S.over.loser))} conceded)` : ""}.</div>${mode !== "guest" ? '<div class="btns"><button data-act="menu" class="go">New contest</button></div>' : ""}`;
+  if (S.between) {
+    const r = S.rounds[S.rounds.length - 1], w = r.winner;
+    const res = w < 0 ? `Round ${S.round} is a draw, ${r.points[0]}–${r.points[1]} in world points.` : `<b>${esc(subj(w))}</b> won round ${S.round}, ${r.points[w]}–${r.points[D.otherOf(w)]} in world points${r.points[0] === r.points[1] ? `, with fewer places (${r.places[w]} to ${r.places[D.otherOf(w)]})` : ""}.`;
+    return `<div class="say">${res} Rounds ${S.wins[me()]}–${S.wins[D.otherOf(me())]}.</div><div class="btns"><button data-act="next" class="go">Next round</button></div>`;
+  }
   const x = D.active(S), o = D.otherOf(x);
   const head = `Round <b>${S.round}</b> · turn <b>${S.turn}</b> of ${D.TURNS}`;
   if (mode === "pass" && ui.handover) return `<div class="say">${head} · <b>${esc(name(x))}</b>'s move</div>`;
-  if (!myMove()) return `<div class="say">${head} · waiting for <b>${online() ? "them" : esc(name(x))}</b>…</div>`;
-  const theirs = S.step === 1 ? (S.passed[o] ? `${esc(name(o))} passed. ` : `${esc(name(o))} placed ${S.pending[o].length} face down. `) : "";
+  if (!myMove()) return `<div class="say">${head} · waiting for <b>${online() ? "them" : esc(name(x))}</b>…</div><div class="btns phone"><button data-act="screen" data-to="binder">Binder</button></div>`;
+  const theirs = S.step === 1 ? (S.passed[o] ? `${esc(subj(o))} passed. ` : `${esc(subj(o))} placed ${S.pending[o].length} face down. `) : "";
   const used = D.budgetUsed(S, x), n = S.pending[x].length;
   const sel = ui.sel !== null ? D.card(ui.sel) : null;
   return `<div class="say">${theirs}${head} · levels <b>${used}</b> of ${S.turn}${sel ? `<br><b>${esc(sel.n)}</b> · level ${sel.lv} · ${esc(pipWords(sel.no))}: tap an empty place` : D.budgetLeft(S, x) > 0 ? '<span class="nudge"> · pick a card from your binder</span>' : ""}</div><div class="btns">
+    <button data-act="screen" data-to="binder" class="phone">Binder</button>
     <button data-act="lock" class="go">${n ? `Lock in ${n}` : "Pass this turn"}</button>
     <button data-act="concede" class="warn">Concede</button></div>`;
 }
@@ -139,7 +150,7 @@ function panelHTML() {
   };
   const page = (i) => `<div class="page"><div class="pg">${[0, 1, 2, 3].map((k) => pocket(b[i * 4 + k])).join("")}</div><div class="pno">page ${i + 1}</div></div>`;
   const hint = S.over ? "The contest is over." : can ? `Levels left this turn: <b>${left}</b>. Tap a card, then an empty place in your world; it goes face down. Tap a card again to see it large.` : "Not your move. Tap a card to see it large.";
-  return `<h2>${online() ? "Your" : esc(name(x)) + "'s"} binder <span>${b.length} cards</span></h2><p class="hint">${hint}</p>
+  return `<button data-act="screen" data-to="table" class="phone back">Back to the table</button><h2>${online() ? "Your" : esc(name(x)) + "'s"} binder <span>${b.length} cards</span></h2><p class="hint">${hint}</p>
     <div class="book">${Array.from({ length: pages }, (_, i) => page(i)).join("")}</div>${logHTML()}`;
 }
 const logHTML = () => `<h3>What happened, latest first</h3><ul class="log">${S.log.slice(0, 40).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
@@ -205,13 +216,17 @@ function overlayHTML() {
   }
   if (S.over && S.over.claimed === null) {
     const w = S.over.winner, opts = D.claimable(S), mine = !online() || w === me();
-    if (!mine) return `<div class="box"><h2>They won</h2><p>They're choosing one of the cards you played to take.</p></div>`;
-    return `<div class="box wide"><h2>${esc(name(w))} won</h2><p>Take one card of your choice from the cards ${esc(nameOf(S.over.loser))} played.</p>
+    if (!mine) return ui.claimSeen ? "" : `<div class="box"><h2>They won</h2><p>They're choosing one of the cards you played to take.</p><div class="btns"><button data-act="seen">Back to the table</button></div></div>`;
+    return `<div class="box wide"><h2>${esc(subj(w))} won</h2><p>Take one card of your choice from the cards ${esc(nameOf(S.over.loser))} played.</p>
       <div class="grid">${opts.map((no) => `<button class="pocket card" data-act="claim" data-no="${no}">${face(no)}</button>`).join("")}</div>
       ${opts.length ? "" : `<p>Nothing was played, so there's nothing to take.</p><div class="btns"><button data-act="menu" class="go">New contest</button></div>`}</div>`;
   }
-  if (S.over && S.over.claimed !== null && !ui.claimSeen) {
-    return `<div class="box"><h2>${esc(name(S.over.winner))} ${online() && S.over.winner === me() ? "take" : "takes"} ${esc(D.card(S.over.claimed).n)}</h2><div class="one">${face(S.over.claimed)}</div>
+  if (S.over && D.nothingTaken(S) && !ui.claimSeen) {
+    return `<div class="box"><h2>${esc(subj(S.over.winner))} won</h2><p>Nothing was played, so there's nothing to take.</p>
+      <div class="btns"><button data-act="seen">Back to the table</button>${mode !== "guest" ? '<button data-act="menu" class="go">New contest</button>' : ""}</div></div>`;
+  }
+  if (S.over && S.over.claimed && !ui.claimSeen) {
+    return `<div class="box"><h2>${esc(subj(S.over.winner))} ${v(S.over.winner, "takes", "take")} ${esc(D.card(S.over.claimed).n)}</h2><div class="one">${face(S.over.claimed)}</div>
       <div class="btns"><button data-act="seen">Back to the table</button>${mode !== "guest" ? '<button data-act="menu" class="go">New contest</button>' : ""}</div></div>`;
   }
   if (mode === "pass" && ui.handover && !S.over) {
@@ -230,10 +245,11 @@ function render() {
   if (!S || !mode) { $("status").innerHTML = ""; for (const id of ["side0", "side1", "bar", "panel"]) $(id).innerHTML = ""; $("undoBtn").hidden = true; $("menuBtn").hidden = true; return; }
   // your own side is always at the bottom; on one phone that is whoever is moving
   const bottom = online() || !S.over ? me() : 0, top = D.otherOf(bottom);
-  $("status").innerHTML = (S.over ? `contest over · ${esc(name(S.over.winner))} won` : `round ${S.round} · turn ${S.turn}/${D.TURNS} · rounds ${S.wins[bottom]}–${S.wins[top]}`) + (online() ? ` · table ${esc(F.room)}${F.linked ? "" : " · <b>not linked</b>"}` : "");
+  $("status").innerHTML = (S.over ? `contest over · ${esc(nameOf(S.over.winner))} won` : `round ${S.round} · turn ${S.turn}/${D.TURNS} · rounds ${S.wins[bottom]}–${S.wins[top]}`) + (online() ? ` · table ${esc(F.room)}${F.linked ? "" : " · <b>not linked</b>"}` : "");
   $("undoBtn").hidden = mode !== "pass"; $("undoBtn").disabled = !undo.length; $("menuBtn").hidden = false;
   $("side1").innerHTML = sideHTML(top); $("side0").innerHTML = sideHTML(bottom);
   $("bar").innerHTML = barHTML(); $("panel").innerHTML = panelHTML();
+  document.body.dataset.screen = mode === "pass" && ui.handover ? "table" : ui.screen;
 }
 
 // ---- input ----------------------------------------------------------------------------------------------------
@@ -261,6 +277,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "undo") { if (mode === "pass" && undo.length) { S = JSON.parse(undo.pop()); ui.sel = null; save(); render(); } return; }
   if (a === "rules") { ui.rules = true; render(); return; }
+  if (a === "screen") { ui.screen = d.to === "binder" ? "binder" : "table"; render(); scrollTo(0, 0); return; }
   if (a === "close") { ui.rules = false; ui.voidOf = null; ui.view = null; render(); return; }
   if (a === "look") { ui.handover = false; render(); return; }
   if (a === "seen") { ui.claimSeen = true; render(); return; }
@@ -271,8 +288,9 @@ document.addEventListener("click", (e) => {
     const no = +d.no;
     // tap once to pick a card that fits; tap it again (or tap one that doesn't fit) to see it large
     if (ui.sel === no || !myMove() || D.card(no).lv > D.budgetLeft(S, me())) { ui.view = no; if (ui.sel === no) ui.sel = null; render(); return; }
-    ui.sel = no; render(); return;
+    ui.sel = no; ui.screen = "table"; render(); scrollTo(0, 0); return; // picked: back to the table to choose its place
   }
+  if (a === "next") return act({ t: "next" });
   if (S.over || (mode === "pass" && ui.handover)) return;
   if (a === "tcard") {
     const at = D.locate(S, d.id); if (!at) return;
@@ -282,6 +300,7 @@ document.addEventListener("click", (e) => {
   }
   if (a === "slot") { if (ui.sel !== null && +d.side === me() && myMove()) act({ t: "place", no: ui.sel, w: +d.w, k: +d.k }); return; }
   if (a === "addw") return act({ t: "addWorld" });
+  if (a === "next") return act({ t: "next" });
   if (a === "lock") return act({ t: "lock" });
   if (a === "concede") { if (confirm("Concede the contest? It counts as losing.")) act({ t: "concede" }); return; }
 });

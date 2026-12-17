@@ -6,12 +6,14 @@
 //     player does the same; once both have locked in, every card turns face up together.
 //   - The player who goes first alternates each turn. A pass is only for that turn, never the round.
 //   - "The player with the most world points at the end of turn 5 wins the round."
+//   - Balanced worlds (Dec 16, chosen for the holiday table): a world scores only when its pips are exactly four of one
+//     element or exactly one of each, with no extra pips ("only exactly 4 of the same or one of each of 4 pips make a
+//     balanced world"); an unbalanced world scores nothing.
 //   - A tie on world points goes to the player with fewer places on the table (Dec 16: "I like fewer places wins tie
 //     breaks. that gives more powerful cards a benefit on top of their efficiency in the binder. let's go with that for
 //     now until we test it."). Still equal: a tied round. (The most-pips tie-break was removed from every branch, Dec 16.)
-// Claude's readings, not Cam's: levels add up to at most the turn's number; a world point is DUEL-33's (four of one
-// element, or one of each, in a world; a world scores one point at most; a pip that is either of two elements, or any,
-// counts as whichever helps); cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
+// Claude's readings, not Cam's: levels add up to at most the turn's number; a pip that is either of two elements, or
+// any, counts as whichever helps; cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
 // the alternation carries on across rounds; binders by stage (early 15, mid 20, late 24).
 // Pure functions, no DOM, so scripts/test-branch-d.mjs can run it.
 import { CARDS } from "./cards-d.js";
@@ -98,15 +100,19 @@ function reveal(s) {
   s.log.unshift(`Turn ${s.turn}. ${s.P[s.lead].name} goes first.`);
 }
 
-// World points (DUEL-33): four of one element, or one of each, in a world; a world scores one point at most.
-// A pip that is either of two elements, or any, counts as whichever helps. Face-down cards don't count.
+// World points (DUEL-33), balanced (Dec 16): a world scores one point when its face-up pips are exactly four, and they
+// make four of one element or one of each. A pip that is either of two elements, or any, counts as whichever helps.
+// Face-down cards don't count.
 const can = (pip, el) => pip === "any" || pip.split("|").includes(el);
 export function worldPoint(cards) {
   const pips = cards.filter((t) => t && !t.down).flatMap((t) => card(t.no).p);
-  if (ORDER.some((el) => pips.filter((p) => can(p, el)).length >= 4)) return 1;
+  if (pips.length !== 4) return 0;
+  if (ORDER.some((el) => pips.every((p) => can(p, el)))) return 1;
   const pick = (i, used) => i === ORDER.length || pips.some((p, j) => !used.has(j) && can(p, ORDER[i]) && pick(i + 1, new Set([...used, j])));
   return pick(0, new Set()) ? 1 : 0;
 }
+// How a world stands, for the table to show: its face-up pip count, and whether it's balanced.
+export const worldPips = (cards) => cards.filter((t) => t && !t.down).flatMap((t) => card(t.no).p).length;
 export const points = (s, x) => s.P[x].worlds.reduce((n, w) => n + worldPoint(w), 0);
 // Places on the table: face-up cards across your worlds.
 export const placesOnTable = (s, x) => s.P[x].worlds.flat().filter((t) => t && !t.down).length;
@@ -169,4 +175,33 @@ export function claim(s, no) {
   s.over.claimed = no;
   s.log.unshift(`${s.P[s.over.winner].name} claimed ${card(no).n} from ${s.P[s.over.loser].name}.`);
   return true;
+}
+
+// ---- Two-phone play (Dec 16, for the holidays): one browser, the host's, keeps the game; the other sends actions. ----
+// Every action names the seat that sent it; the host applies it only if that seat may act now.
+export function apply(s, seat, a) {
+  if (!a || typeof a.t !== "string") return false;
+  const mine = !s.over && active(s) === seat;
+  switch (a.t) {
+    case "place": return mine && place(s, a.no, a.w, a.k);
+    case "unplace": return mine && unplace(s, a.id);
+    case "lock": return mine && lock(s);
+    case "addWorld": return !s.over && addWorld(s, seat);
+    case "concede": return concede(s, seat);
+    case "claim": return !!s.over && s.over.winner === seat && claim(s, a.no);
+    case "return": { const at = locate(s, a.id); return !!at && returnCard(s, a.id); }
+    case "void": { const at = locate(s, a.id); return !!at && toVoid(s, a.id); }
+    case "unvoid": return fromVoid(s, a.side, a.no);
+    default: return false;
+  }
+}
+// What one seat may see: the other player's binder becomes a count, and the other player's face-down cards lose their
+// names until they turn up. (Their void and the cards they've played are public.)
+export function viewFor(s, seat) {
+  const v = JSON.parse(JSON.stringify(s));
+  const o = otherOf(seat);
+  v.P[o].binder = v.P[o].binder.map(() => 0);
+  for (const w of v.P[o].worlds) for (const t of w) if (t && t.down) t.no = 0;
+  v.seat = seat;
+  return v;
 }

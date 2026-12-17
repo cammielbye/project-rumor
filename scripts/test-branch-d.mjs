@@ -78,6 +78,35 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(D.worldPoint([t(W), t(E), t(find(["fire|air"])), t(A)]) === 1, "an either-or pip counts as whichever helps");
 }
 
+// balanced worlds (Dec 16): exactly four pips, no extras
+{
+  const t = (no) => ({ no, down: false });
+  const find = (pips) => CARDS.find((c) => c.p.join() === pips.join()).no;
+  const Ws = CARDS.filter((c) => c.p.join() === "water").map((c) => c.no);
+  ok(D.worldPoint([...Ws.slice(0, 3).map(t), t(find(["water", "water"]))]) === 0, "five waters: an extra pip spoils it");
+  ok(D.worldPoint([t(Ws[0]), t(find(["earth"])), t(find(["fire"])), t(find(["water", "air"]))]) === 0, "one of each plus an extra water: unbalanced");
+  ok(D.worldPoint([t(find(["water", "water"])), t(Ws[0]), t(Ws[1])]) === 1, "four waters in three places");
+  ok(D.worldPoint([t(Ws[0]), t(Ws[1]), t(Ws[2])]) === 0, "three is not enough");
+  ok(D.worldPips([t(Ws[0]), t(Ws[1]), { no: Ws[2], down: true }]) === 2, "pip count leaves out face-down cards");
+}
+
+// two-phone play: only the seat whose move it is may act; each seat sees only its own binder and face-down cards
+{
+  const s = fresh();
+  ok(!D.apply(s, 1, { t: "place", no: ones[10], w: 0, k: 0 }), "the other seat can't move out of turn");
+  ok(D.apply(s, 0, { t: "place", no: ones[0], w: 0, k: 0 }), "the seat whose move it is can");
+  const v1 = D.viewFor(s, 1);
+  ok(v1.P[0].binder.every((no) => no === 0) && v1.P[0].binder.length === s.P[0].binder.length, "the other binder is only a count");
+  ok(v1.P[0].worlds[0][0].no === 0 && v1.P[0].worlds[0][0].down, "the other player's face-down card has no name");
+  ok(D.viewFor(s, 0).P[0].worlds[0][0].no === ones[0], "your own face-down card keeps its name");
+  ok(s.P[0].worlds[0][0].no === ones[0], "the view is a copy; the game is untouched");
+  ok(D.apply(s, 0, { t: "lock" }) && D.apply(s, 1, { t: "lock" }), "lock in, then the other seat");
+  ok(D.viewFor(s, 1).P[0].worlds[0][0].no === ones[0], "once it turns up, both see it");
+  ok(!D.apply(s, 0, { t: "nonsense" }) && !D.apply(s, 0, null), "unknown actions do nothing");
+  ok(D.apply(s, 1, { t: "concede" }) && s.over.winner === 0, "either seat can concede");
+  ok(!D.apply(s, 1, { t: "claim", no: ones[0] }), "only the winner claims");
+}
+
 // a whole round: five turns, then the most world points wins it
 {
   const s = fresh();

@@ -1,5 +1,7 @@
-// Rumor, Branch D table. Two ways to play (Dec 16, for the holidays): on one phone passed back and forth, or on two
-// phones linked by a code or a link you text. The rules are in state-d.js; anything a card does is still up to the
+// Rumor, Branch D table, played on two phones (or computers) linked by a code or a link you text. Cam (Dec 17):
+// "Passing the phone back and forth is going to be a bad experience, I think this game just isnt suited for it. Lets
+// assume the shared link is how every test will be played and design with that in mind." The one-phone mode's code is
+// still here but nothing opens it. The rules are in state-d.js; anything a card does is still up to the
 // players (the cards have no rules text yet).
 import * as D from "./state-d.js";
 import { face, back, pipWords, RWORD } from "./face-d.js";
@@ -82,7 +84,8 @@ function save() {
 
 // ---- acting ---------------------------------------------------------------------------------------------------
 function act(a, seat = me()) {
-  if (mode === "guest") { F.net && F.net.send({ type: "act", a }); ui.sel = null; ui.view = null; render(); return; }
+  const keep = a.t === "addWorld" ? ui.sel : null; // starting another world keeps the card you picked
+  if (mode === "guest") { F.net && F.net.send({ type: "act", a }); ui.sel = keep; ui.view = null; render(); return; }
   const snap = JSON.stringify(S), who = D.active(S), step = S.step, turn = S.turn;
   if (!D.apply(S, seat, a)) { render(); return; }
   if (mode === "pass") {
@@ -91,7 +94,7 @@ function act(a, seat = me()) {
     if (S.over || D.active(S) !== who || S.step !== step || S.turn !== turn) undo = [];
     if (!S.over && D.active(S) !== who) ui.handover = true;
   }
-  ui.sel = null; ui.view = null;
+  ui.sel = keep; ui.view = null;
   save(); if (mode === "host") sendState(); render();
 }
 
@@ -112,7 +115,7 @@ function sideHTML(x) {
       return `<button class="slot ${target ? "target" : ""}" data-act="slot" data-side="${x}" data-w="${wi}" data-k="${k}" aria-label="empty place"${target ? "" : " tabindex=-1"}></button>`;
     }).join("")}</div>${note}</div>`;
   }).join("");
-  const lead = S.lead === x && !S.over ? ` <span class="first">${online() ? "go first" : "goes first"}</span>` : "";
+  const lead = S.lead === x && !S.over ? ` <span class="first">${online() ? "first this turn" : "goes first"}</span>` : "";
   const on = !S.over && D.active(S) === x;
   return `<div class="who p${x + 1} ${on ? "on" : ""}"><span class="nm">${esc(name(x))}</span>${lead}
     <span class="pts">points <b>${D.points(S, x)}</b> · rounds <b>${S.wins[x]}</b> · binder ${p.binder.length} · <button class="link" data-act="void" data-side="${x}">void ${p.voidPile.length}</button></span></div>
@@ -181,7 +184,7 @@ const RULES = `<div class="box"><h2>How to play</h2>
   <div class="btns"><button data-act="close" class="go">Close</button></div></div>`;
 
 function startHTML() {
-  const saved = store.get("bd:pass", null), host = store.get("bd:host", null);
+  const host = store.get("bd:host", null);
   const st = (k, l, d) => `<button data-act="stage" data-stage="${k}" class="${stage === k ? "on" : ""}">${l}<small>${d}</small></button>`;
   if (ui.join) return `<div class="box"><h2>Join a table</h2><p>Type the four letters from the other phone.</p>
     <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD" aria-label="Table code">
@@ -191,11 +194,9 @@ function startHTML() {
     <h3>Binders</h3><div class="stages">${st("early", "Early", "15 cards")}${st("mid", "Mid", "20 cards")}${st("late", "Late", "24 cards")}</div>
     <h3>Play</h3>
     <div class="choices">
-      <button data-act="pass" class="go big">One phone<small>Pass it back and forth</small></button>
-      <button data-act="host" class="go big">Two phones<small>Start a table and text the link</small></button>
+      <button data-act="host" class="go big">Start a table<small>Then text the link to the other player</small></button>
       <button data-act="join" class="big">Join a table<small>Have a code? Type it in</small></button>
     </div>
-    ${saved && !saved.over ? '<p><button data-act="resume" class="link">Carry on the one-phone contest you left</button></p>' : ""}
     ${host && host.S && !host.S.over ? `<p><button data-act="rehost" class="link">Reopen your two-phone table (${esc(host.room)})</button></p>` : ""}
     <p class="sub"><button data-act="rules" class="link">How to play</button></p></div>`;
 }

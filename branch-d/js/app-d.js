@@ -324,6 +324,21 @@ document.addEventListener("mouseover", (e) => {
   pv.innerHTML = `${face(no)}<div class="cap"><b>${esc(c.n)}</b> · level ${c.lv} · ${RWORD[c.r]} · ${esc(pipWords(no))}</div>`; pv.hidden = false;
 });
 
+// Fit the cards to the screen on phones and folding phones, closed or open (Cam, Dec 16, on a Samsung Fold).
+function fit() {
+  const r = document.documentElement.style, W = document.documentElement.clientWidth, H = window.innerHeight;
+  if (W > 1000) { for (const k of ["--tz", "--tz-top", "--bz", "--pages"]) r.removeProperty(k); return; }
+  // your world: two cards across in about 60% of the width, two rows in about 36% of the height
+  const mine = Math.min((W * 0.6) / 646, (H * 0.36) / 902, 0.5);
+  const theirs = Math.min(mine * 0.75, (H * 0.22) / 902);
+  // the binder: one page across on a narrow screen, two side by side on a wide one
+  const pages = W >= 640 ? 2 : 1;
+  const bz = Math.min((W - 40 - pages * 64 - (pages - 1) * 10) / (pages * 640), (H * 0.72) / 940, 0.6);
+  r.setProperty("--tz", mine.toFixed(3)); r.setProperty("--tz-top", theirs.toFixed(3));
+  r.setProperty("--bz", bz.toFixed(3)); r.setProperty("--pages", String(pages));
+}
+addEventListener("resize", fit); addEventListener("orientationchange", fit); fit();
+
 // Installable, and usable without signal once loaded (two-phone play still needs the internet).
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 

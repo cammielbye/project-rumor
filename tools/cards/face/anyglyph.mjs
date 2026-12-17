@@ -20,11 +20,20 @@ const up = "M16 6.7 L24.2 20.9 H7.8 Z", down = "M7.8 11.5 H24.2 L16 25.7 Z";
 const lit = (el, c, k = 0.78, dy = 0) => `<g transform="translate(${16 - 12 * k} ${16.4 - 12 * k + dy}) scale(${k})" ${st(c)}><path d="${G[el]}"/></g>`;
 // the up and down triangles centred on one point (the centre of the disc), side 16.4
 const U = "M16 6.9 L24.2 21.1 H7.8 Z", Dn = "M7.8 11.7 H24.2 L16 25.9 Z";
+// Round 3 (Dec 16): Cam: "hate the first two, they're just a star of david. the J option is nice. what color options could
+// we do for it? and let's make sure the tips of the triangles don't extend beyond the top and bottom of the opposite
+// triangle." Round 4: J in colours. Each tip is pulled in so its mitred point meets the outer edge of the other
+// triangle's base, never past it.
+const JU = "M16 8.73 L24.3 24.4 H7.7 Z", JD = "M7.7 7.6 H24.3 L16 23.27 Z", JB = "M7.2 16 H24.8", JBL = "M7.2 16 H16", JBR = "M16 16 H24.8";
+const jw = 1.8;
+const J = (u, d, bl, br = bl) => `<path d="${JU}" ${st(u, jw)}/><path d="${JD}" ${st(d, jw)}/><path d="${JBL}" ${st(bl, jw)}/><path d="${JBR}" ${st(br, jw)}/>`;
 const OPTIONS = [
   { k: "now", t: "Now: the black square", d: "For comparison.", svg: `<path d="M10 10 H22 V22 H10 Z" fill="#000" stroke="${L}" stroke-width="1.2" stroke-linejoin="miter"/>` },
-  { k: "H", t: "H · Centred, both bars", d: "The two triangles centred on one point; air's bar across the upper triangle, earth's across the lower, each where its mark puts it.", svg: `<path d="${U} ${Dn} M9.3 14.2 H22.7 M9.3 18.6 H22.7" ${st(L, 1.6)}/>` },
-  { k: "I", t: "I · Centred, both bars, in colour", d: "As H, each part in its element's colour: fire's and air's triangle, water's and earth's, air's bar, earth's bar.", svg: `<path d="${U}" ${st(C.fire, 1.6)}/><path d="${Dn}" ${st(C.water, 1.6)}/><path d="M10 14.6 H22" ${st(C.air, 1.6)}/><path d="M10 18.2 H22" ${st(C.earth, 1.6)}/>` },
-  { k: "J", t: "J · One box", d: "Both triangles drawn in the same square, so their sides cross in the middle; one bar through the centre. One light colour.", svg: `<path d="M16 7.6 L24.3 24.4 H7.7 Z M7.7 7.6 H24.3 L16 24.4 Z M7.2 16 H24.8" ${st(L, 1.8)}/>` },
+  { k: "J", t: "J · Light", d: "The ring's light colour, like the level disc. Tips now stop at the other triangle's base.", svg: J(L, L, L) },
+  { k: "J2", t: "J2 · Fire and water", d: "The up triangle in fire's colour, the down one in water's; the bar light.", svg: J(C.fire, C.water, L) },
+  { k: "J3", t: "J3 · All four colours", d: "Fire's up triangle, water's down triangle, the bar half earth, half air.", svg: J(C.fire, C.water, C.earth, C.air) },
+  { k: "J4", t: "J4 · Gold", d: "The pinnacle border's gold: the one pip that's every element reads as special.", svg: J("#C99C62", "#C99C62", "#C99C62") },
+  { k: "J5", t: "J5 · Light, gold bar", d: "Light triangles with a gold bar through them.", svg: J(L, L, "#C99C62") },
 ];
 const RCOL = { C: "#85837D", B: "#86A08C", A: "#A88FB0", S: "#C99C62" };
 const disc = (p, any) => {
@@ -46,8 +55,8 @@ h1 { font: 400 30px Cinzel, serif; margin: 0 0 4px; color: #e8e3d6; } .lead { co
 .big { width: 150px; height: 150px; } .big .disc { width: 150px; height: 150px; }
 .c6 .face { zoom: .6; } .c3 { display: flex; gap: 6px; } .c3 .face { zoom: .3; }
 .cap { color: #9aa49d; font: 12px "IBM Plex Sans", sans-serif; text-align: center; margin-top: 4px; }
-</style></head><body><div class="sheet"><h1>The wildcard pip: the four marks overlaid</h1>
-<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 3: the marks overlaid.</p>
+</style></head><body><div class="sheet"><h1>The wildcard pip: J in colours</h1>
+<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 4: J in colours.</p>
 ${OPTIONS.map((o) => `<div class="row"><div><h2>${o.t}</h2><p>${o.d}</p></div><div class="big">${disc("any", o.svg)}</div>
 <div class="c6">${face("Wilderness", o.svg)}</div><div class="c6">${face("Sky Isle", o.svg)}</div>
 <div><div class="c3">${face("Wilderness", o.svg)}${face("Glacier", o.svg)}${face("Lava Field", o.svg)}${face("Summit", o.svg)}</div><div class="cap">table size</div></div></div>`).join("")}

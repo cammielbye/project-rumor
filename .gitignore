@@ -7,3 +7,4 @@ tools/**/__pycache__/
 tools/overworld/*.png
 tools/fonts/
 sims/out/
+_anyglyph.html

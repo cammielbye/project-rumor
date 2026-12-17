@@ -95,7 +95,7 @@ function overlayHTML() {
       <li>The player going first places their cards face down where they'd be played, or passes. Then the other player does the same. Then every card turns face up.</li>
       <li>The player who goes first switches every turn. A pass is only for that turn.</li></ul>
     <h3>A round</h3><ul>
-      <li>Five turns. The player with the most world points at the end of turn 5 wins the round.</li>
+      <li>Five turns. The player with the most world points at the end of turn 5 wins the round. On a tie, fewer places on the table wins; still equal, the round is tied.</li>
       <li>A world is 2×2. It scores one point if it holds four of one element, or one of each. Start another world with “+ world”.</li>
       <li>Best of three. One binder for every round; the round's cards go to the void.</li></ul>
     <h3>Kept from Branch C</h3><ul>
@@ -103,7 +103,7 @@ function overlayHTML() {
       <li>The stake: the winner takes one card of their choice from the cards the loser played. Concede any time; it pays as if you lost.</li></ul>
     <h3>Placeholders, not decided</h3><ul>
       <li>Levels are Claude's first draft: pips set them, and rarity doesn't change them yet (an open question). Pips and rarities come from the Nov 23 pool. The cards have no rules text yet; return or void a card yourselves if you agree an effect.</li>
-      <li>Levels add up to at most the turn's number. Equal world points is a tied round (no tie-break for now).</li>
+      <li>Levels add up to at most the turn's number.</li>
       <li>Binders: early 15, mid 20, late 24.</li></ul>
     <div class="btns"><button data-act="close" class="go">Close</button></div></div>`;
   if (ui.voidOf !== null) {

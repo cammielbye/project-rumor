@@ -6,10 +6,12 @@
 //     player does the same; once both have locked in, every card turns face up together.
 //   - The player who goes first alternates each turn. A pass is only for that turn, never the round.
 //   - "The player with the most world points at the end of turn 5 wins the round."
+//   - A tie on world points goes to the player with fewer places on the table (Dec 16: "I like fewer places wins tie
+//     breaks. that gives more powerful cards a benefit on top of their efficiency in the binder. let's go with that for
+//     now until we test it."). Still equal: a tied round. (The most-pips tie-break was removed from every branch, Dec 16.)
 // Claude's readings, not Cam's: levels add up to at most the turn's number; a world point is DUEL-33's (four of one
 // element, or one of each, in a world; a world scores one point at most; a pip that is either of two elements, or any,
-// counts as whichever helps); equal world points is a tied round (no tie-break: Cam, Dec 16, "scrap most pips as a
-// tie breaker"; a new one, or allowing ties, is open); cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
+// counts as whichever helps); cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
 // the alternation carries on across rounds; binders by stage (early 15, mid 20, late 24).
 // Pure functions, no DOM, so scripts/test-branch-d.mjs can run it.
 import { CARDS } from "./cards-d.js";
@@ -106,16 +108,20 @@ export function worldPoint(cards) {
   return pick(0, new Set()) ? 1 : 0;
 }
 export const points = (s, x) => s.P[x].worlds.reduce((n, w) => n + worldPoint(w), 0);
+// Places on the table: face-up cards across your worlds.
+export const placesOnTable = (s, x) => s.P[x].worlds.flat().filter((t) => t && !t.down).length;
 export function roundWinner(s) {
   const [a, b] = [points(s, 0), points(s, 1)];
-  return a === b ? -1 : a > b ? 0 : 1;
+  if (a !== b) return a > b ? 0 : 1;
+  const [c, d] = [placesOnTable(s, 0), placesOnTable(s, 1)];
+  return c === d ? -1 : c < d ? 0 : 1;
 }
 
 function endRound(s) {
   const w = roundWinner(s), pts = [points(s, 0), points(s, 1)];
-  s.rounds.push({ winner: w, points: pts });
+  s.rounds.push({ winner: w, points: pts, places: [placesOnTable(s, 0), placesOnTable(s, 1)] });
   if (w >= 0) s.wins[w]++;
-  s.log.unshift(w < 0 ? `Round ${s.round} tied, ${pts[0]}–${pts[1]} in world points.` : `${s.P[w].name} won round ${s.round}, ${pts[w]}–${pts[otherOf(w)]} in world points.`);
+  s.log.unshift(w < 0 ? `Round ${s.round} tied, ${pts[0]}–${pts[1]} in world points.` : `${s.P[w].name} won round ${s.round}, ${pts[w]}–${pts[otherOf(w)]} in world points${pts[0] === pts[1] ? `, with fewer places on the table (${placesOnTable(s, w)} to ${placesOnTable(s, otherOf(w))})` : ""}.`);
   for (const side of [0, 1]) { for (const world of s.P[side].worlds) for (const t of world) if (t) s.P[t.owner].voidPile.push(t.no); s.P[side].worlds = [emptyWorld()]; }
   if (w >= 0 && s.wins[w] >= ROUNDS_TO_WIN) return finish(s, w, false);
   if (s.round >= 3 && s.wins[0] !== s.wins[1]) return finish(s, s.wins[0] > s.wins[1] ? 0 : 1, false);

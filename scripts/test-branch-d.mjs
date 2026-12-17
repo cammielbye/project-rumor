@@ -104,11 +104,22 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(s.P[0].played.length === 4, "played cards are on record for the stake");
 }
 
-// ties: equal world points is a tied round (no tie-break since Dec 16)
+// ties: fewer places on the table wins (Dec 16); still equal, a tied round
 {
   const s = fresh();
   for (let k = 0; k < 10; k++) { D.lock(s); }
   ok(s.round === 2 && s.wins[0] === 0 && s.wins[1] === 0 && s.rounds[0].winner === -1, "nothing played: a tied round");
+}
+
+{
+  const s = fresh();
+  const w = CARDS.filter((c) => c.p.join() === "water").map((c) => c.no);
+  s.P[0].binder = [...w.slice(0, 2), ...ones.filter((no) => !w.includes(no)).slice(0, 13)];
+  // turn 1: player 1 plays a water; turn 2: player 2 plays two level 1s; both worlds score nothing
+  D.place(s, w[0], 0, 0); D.lock(s); D.lock(s);
+  D.place(s, s.P[1].binder.find((no) => D.card(no).lv === 1), 0, 0); D.place(s, s.P[1].binder.filter((no) => D.card(no).lv === 1)[1], 0, 1); D.lock(s); D.lock(s);
+  for (let k = 0; k < 6; k++) D.lock(s);
+  ok(s.rounds[0].winner === 0, "0-0 in world points: fewer places on the table wins");
 }
 
 // best of three, conceding and the stake

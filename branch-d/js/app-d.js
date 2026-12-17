@@ -112,7 +112,7 @@ function sideHTML(x) {
       return `<button class="slot ${target ? "target" : ""}" data-act="slot" data-side="${x}" data-w="${wi}" data-k="${k}" aria-label="empty place"${target ? "" : " tabindex=-1"}></button>`;
     }).join("")}</div>${note}</div>`;
   }).join("");
-  const lead = S.lead === x && !S.over ? ` <span class="first">${online() ? (x === me() ? "you go first" : "they go first") : "goes first"}</span>` : "";
+  const lead = S.lead === x && !S.over ? ` <span class="first">${online() ? "go first" : "goes first"}</span>` : "";
   const on = !S.over && D.active(S) === x;
   return `<div class="who p${x + 1} ${on ? "on" : ""}"><span class="nm">${esc(name(x))}</span>${lead}
     <span class="pts">points <b>${D.points(S, x)}</b> · rounds <b>${S.wins[x]}</b> · binder ${p.binder.length} · <button class="link" data-act="void" data-side="${x}">void ${p.voidPile.length}</button></span></div>
@@ -153,7 +153,14 @@ function panelHTML() {
   return `<button data-act="screen" data-to="table" class="phone back">Back to the table</button><h2>${online() ? "Your" : esc(name(x)) + "'s"} binder <span>${b.length} cards</span></h2><p class="hint">${hint}</p>
     <div class="book">${Array.from({ length: pages }, (_, i) => page(i)).join("")}</div>${logHTML()}`;
 }
-const logHTML = () => `<h3>What happened, latest first</h3><ul class="log">${S.log.slice(0, 40).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>`;
+// On two phones the log says You and They, not Host and Guest.
+function told(l) {
+  if (!online()) return l;
+  const mine = S.P[me()].name, theirs = S.P[D.otherOf(me())].name, who = (n) => (n === mine ? "You" : "They");
+  return l.replace(new RegExp(`\\b(${mine}|${theirs}) goes first`, "g"), (_, n) => `${who(n)} go first`)
+    .replace(new RegExp(`\\b(${mine}|${theirs})\\b`, "g"), (n) => who(n)).replace(/ from You\b/g, " from you").replace(/ from They\b/g, " from them");
+}
+const logHTML = () => `<h3>What happened, latest first</h3><ul class="log">${S.log.slice(0, 40).map((l) => `<li>${esc(told(l))}</li>`).join("")}</ul>`;
 
 const RULES = `<div class="box"><h2>How to play</h2>
   <h3>A turn</h3><ul>

@@ -39,7 +39,7 @@ const numeral = (n) => `<div class="lvnum">${n}</div>`;
 
 const OPTIONS = [
   { k: "now", t: "Now: a number, top left", d: "For comparison: the numeral in a disc the table uses today.", at: "tl", f: numeral },
-  { k: "A", t: "A · Cairn, top left", d: "Stones stacked, like the cairns that mark a place on a walk. One stone for a pond, five for an ocean: a bigger place, a taller cairn.", at: "tl", f: cairn },
+  { k: "A", t: "A · Cairn, top left", d: "Stones stacked, like the cairns that mark a place on a walk. One stone for level 1, five for level 5.", at: "tl", f: cairn },
   { k: "B", t: "B · Stones under the name", d: "The same stones in a row under the name, counted like Yu-Gi-Oh's stars.", at: "under", f: stonesRow },
 ];
 const RCOL = { C: "#85837D", B: "#86A08C", A: "#A88FB0", S: "#C99C62" };

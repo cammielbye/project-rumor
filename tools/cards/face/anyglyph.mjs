@@ -41,10 +41,18 @@ const pairs = (P, tag) => `<defs>${clip(tag + "l", 0, 0, 16, 32)}${clip(tag + "r
 const skyGround = (P, tag) => `<defs>${clip(tag + "t", 0, 0, 32, 9.6)}${clip(tag + "m", 0, 9.6, 32, 12.8)}${clip(tag + "b", 0, 22.4, 32, 10)}</defs>` +
   part(JU, P.fire, tag + "t") + part(JU, P.fire, tag + "m") + part(JU, P.earth, tag + "b") +
   part(JD, P.air, tag + "t") + part(JD, P.water, tag + "m") + part(JD, P.water, tag + "b") + part(JB, L);
+// Round 6 (Dec 16): Cam: "what's the middle white bar look like if the top half of it is brown and the bottom half white?"
+// Then: "or two bars in the middle, the top brown and the bottom white, spaced evenly apart" (K8 to K10).
+// Reviewer dropped K6 (white over brown: light beside earth, brown beside air), K7 and K10 (fire turns loud orange).
+// The bar split along its length: two thin strokes, one above the other, together the bar's width.
+const bar2 = (top, bottom, w = 2.0) => `<path d="M7.2 ${16 - w / 4} H24.8" ${st(top, w / 2)}/><path d="M7.2 ${16 + w / 4} H24.8" ${st(bottom, w / 2)}/>`;
+const pairsNoBar = (P, tag) => `<defs>${clip(tag + "l", 0, 0, 16, 32)}${clip(tag + "r", 16, 0, 16, 32)}</defs>` +
+  part(JU, P.fire, tag + "l") + part(JU, P.air, tag + "r") + part(JD, P.water, tag + "l") + part(JD, P.earth, tag + "r");
 const OPTIONS = [
-  { k: "J", t: "J · Light", d: "For comparison: one colour.", svg: J(L, L, L) },
-  { k: "K1", t: "K1 · Pairs", d: "Each triangle split between its two elements: the up one fire (left) and air (right), the down one water (left) and earth (right). Light bar.", svg: pairs(C, "k1") },
-  { k: "K2", t: "K2 · Pairs, evened", d: "K1 with the red and blue toned down and air dimmed, so all four sit at about the same strength.", svg: pairs(EV, "k2") },
+  { k: "K2", t: "K2 · Pairs, evened", d: "Last round's pick, with the light bar.", svg: pairs(EV, "k2") },
+  { k: "K5", t: "K5 · Bar brown over white", d: "K2 with the bar split along its length: earth's brown on top, air's light colour underneath.", svg: pairsNoBar(EV, "k5") + bar2(EV.earth, EV.air) },
+  { k: "K8", t: "K8 · Two bars, evenly spaced", d: "Two separate bars, brown above white, placed so the four lines across the mark (top edge, brown bar, white bar, bottom edge) are evenly spaced.", svg: pairsNoBar(EV, "k8") + `<path d="M7.2 13.2 H24.8" ${st(EV.earth, jw)}/><path d="M7.2 18.8 H24.8" ${st(EV.air, jw)}/>` },
+  { k: "K9", t: "K9 · Two bars, close", d: "The same two bars nearer the middle, a bar's width apart.", svg: pairsNoBar(EV, "k9") + `<path d="M7.2 14.2 H24.8" ${st(EV.earth, jw)}/><path d="M7.2 17.8 H24.8" ${st(EV.air, jw)}/>` },
 ];
 const RCOL = { C: "#85837D", B: "#86A08C", A: "#A88FB0", S: "#C99C62" };
 const disc = (p, any) => {
@@ -66,8 +74,8 @@ h1 { font: 400 30px Cinzel, serif; margin: 0 0 4px; color: #e8e3d6; } .lead { co
 .big { width: 150px; height: 150px; } .big .disc { width: 150px; height: 150px; }
 .c6 .face { zoom: .6; } .c3 { display: flex; gap: 6px; } .c3 .face { zoom: .3; }
 .cap { color: #9aa49d; font: 12px "IBM Plex Sans", sans-serif; text-align: center; margin-top: 4px; }
-</style></head><body><div class="sheet"><h1>The wildcard pip: J with four colours in balance</h1>
-<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 5: the four colours given equal weight.</p>
+</style></head><body><div class="sheet"><h1>The wildcard pip: the bar in two colours</h1>
+<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 6: the bar in two colours, or two bars.</p>
 ${OPTIONS.map((o) => `<div class="row"><div><h2>${o.t}</h2><p>${o.d}</p></div><div class="big">${disc("any", o.svg)}</div>
 <div class="c6">${face("Wilderness", o.svg)}</div><div class="c6">${face("Sky Isle", o.svg)}</div>
 <div><div class="c3">${face("Wilderness", o.svg)}${face("Glacier", o.svg)}${face("Lava Field", o.svg)}${face("Summit", o.svg)}</div><div class="cap">table size</div></div></div>`).join("")}

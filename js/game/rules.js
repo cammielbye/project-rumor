@@ -2,7 +2,7 @@
 //
 // Runs in the browser (the table's Computer mode, js/computer.js) and in node (scripts/sim3.mjs, scripts/test-rules3.mjs).
 // It enforces the current loop: worlds of up to 2x2 (open worlds, uncapped, as a simulator switch), one world point per complete set of the
-// four elements in a world, the highest single-element count as the tie-break, best of three
+// four elements in a world, no tie-break since Dec 16 (equal points is a draw), best of three
 // rounds, Gwent-style passing, 10 cards a round, and the test rule from Nov 2: a player who
 // makes a world worth 3 world points wins the contest at once.
 //
@@ -639,7 +639,7 @@ export function score(s) {
 export function outcome(sc, P) {
   const a = sc[P], b = sc[1 - P];
   if (a.pts !== b.pts) return a.pts > b.pts ? 1 : -1;
-  if (a.tie !== b.tie) return a.tie > b.tie ? 1 : -1;
+  // no tie-break (Cam, Dec 16: "scrap most pips as a tie breaker ... Let's remove that tie breaker from all branches"): equal points is a draw
   return 0;
 }
 const decisiveWorld = (sc, P) => sc[P].worlds.some((w) => w.perfect);
@@ -1205,7 +1205,7 @@ function endRound(s, forced, why) {
   const sc = score(s);
   let winner = forced;
   if (forced === null) { const o = outcome(sc, 0); winner = o === 1 ? 0 : o === -1 ? 1 : null; }
-  const rec = { r: s.r, winner, why: why || (winner === null ? "draw" : sc[0].pts !== sc[1].pts ? "world points" : "tie-break"), score: sc.map((x) => ({ pts: x.pts, tie: x.tie, worlds: x.worlds })) };
+  const rec = { r: s.r, winner, why: why || (winner === null ? "draw" : sc[0].pts !== sc[1].pts ? "world points" : "draw"), score: sc.map((x) => ({ pts: x.pts, tie: x.tie, worlds: x.worlds })) };
   s.rounds = s.rounds.concat([rec]);
   if (winner === null) { s.p[0].wins++; s.p[1].wins++; } else s.p[winner].wins++; // READING: a drawn round counts for both (Gwent)
   say(s, winner === null ? `Round ${s.r} is a draw.` : `${s.p[winner].name} ${verb(s.p[winner].name, "wins", "win")} round ${s.r} (${rec.why}).`, winner);

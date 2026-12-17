@@ -103,7 +103,7 @@ function overlayHTML() {
       <li>The stake: the winner takes one card of their choice from the cards the loser played. Concede any time; it pays as if you lost.</li></ul>
     <h3>Placeholders, not decided</h3><ul>
       <li>Levels are Claude's first draft: pips set them, and rarity doesn't change them yet (an open question). Pips and rarities come from the Nov 23 pool. The cards have no rules text yet; return or void a card yourselves if you agree an effect.</li>
-      <li>Levels add up to at most the turn's number. A tie on points goes to the most pips of one element, then the round is tied.</li>
+      <li>Levels add up to at most the turn's number. Equal world points is a tied round (no tie-break for now).</li>
       <li>Binders: early 15, mid 20, late 24.</li></ul>
     <div class="btns"><button data-act="close" class="go">Close</button></div></div>`;
   if (ui.voidOf !== null) {

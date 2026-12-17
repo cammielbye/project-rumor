@@ -8,8 +8,8 @@
 //   - "The player with the most world points at the end of turn 5 wins the round."
 // Claude's readings, not Cam's: levels add up to at most the turn's number; a world point is DUEL-33's (four of one
 // element, or one of each, in a world; a world scores one point at most; a pip that is either of two elements, or any,
-// counts as whichever helps); a tie on points goes to the most pips of one element (DUEL-33's backup), then the round
-// is tied; cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
+// counts as whichever helps); equal world points is a tied round (no tie-break: Cam, Dec 16, "scrap most pips as a
+// tie breaker"; a new one, or allowing ties, is open); cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
 // the alternation carries on across rounds; binders by stage (early 15, mid 20, late 24).
 // Pure functions, no DOM, so scripts/test-branch-d.mjs can run it.
 import { CARDS } from "./cards-d.js";
@@ -106,16 +106,9 @@ export function worldPoint(cards) {
   return pick(0, new Set()) ? 1 : 0;
 }
 export const points = (s, x) => s.P[x].worlds.reduce((n, w) => n + worldPoint(w), 0);
-// The backup on a tie (DUEL-33): most pips of one element across your worlds (a flexible pip counts for each it can be).
-export const bestElement = (s, x) => {
-  const pips = s.P[x].worlds.flat().filter((t) => t && !t.down).flatMap((t) => card(t.no).p);
-  return Math.max(...ORDER.map((el) => pips.filter((p) => can(p, el)).length));
-};
 export function roundWinner(s) {
   const [a, b] = [points(s, 0), points(s, 1)];
-  if (a !== b) return a > b ? 0 : 1;
-  const [c, d] = [bestElement(s, 0), bestElement(s, 1)];
-  return c === d ? -1 : c > d ? 0 : 1;
+  return a === b ? -1 : a > b ? 0 : 1;
 }
 
 function endRound(s) {

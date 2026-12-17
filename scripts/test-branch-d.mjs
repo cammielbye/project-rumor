@@ -104,7 +104,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(s.P[0].played.length === 4, "played cards are on record for the stake");
 }
 
-// ties: points first, then most pips of one element, then a tied round
+// ties: equal world points is a tied round (no tie-break since Dec 16)
 {
   const s = fresh();
   for (let k = 0; k < 10; k++) { D.lock(s); }

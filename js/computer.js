@@ -501,7 +501,6 @@ export function createComputer(ctx) {
       ),
       stat("Played", s.cap >= 1e6 ? String(pl.played) : `${pl.played}/${s.cap}`, `played ${pl.played >= s.cap ? "full" : ""}`),
       stat("World pts", String(sc[P].pts)),
-      stat("Tie-break", String(sc[P].tie), "", "Breaks a tie in world points: the most of any one element across all their permanences"),
       stat("Rounds", String(pl.wins)),
       voidPile(P)
     );
@@ -613,10 +612,10 @@ export function createComputer(ctx) {
     if (!ctx.active() || dismissed === `round:${s.rounds.length}`) return;
     const rec = s.rounds[s.rounds.length - 1];
     const head = rec.winner === null ? `Round ${rec.r} is a draw` : rec.winner === ME ? `You win round ${rec.r}` : `The computer wins round ${rec.r}`;
-    const tbl = h("table", {}, h("tr", {}, h("th", {}), h("th", { text: "World points" }), h("th", { text: "Tie-break" }), h("th", { text: "Worlds" })));
+    const tbl = h("table", {}, h("tr", {}, h("th", {}), h("th", { text: "World points" }), h("th", { text: "Worlds" })));
     for (const P of [ME, AI]) {
       const r = rec.score[P];
-      tbl.append(h("tr", {}, h("td", { text: P === ME ? "You" : "Computer" }), h("td", { text: String(r.pts) }), h("td", { text: String(r.tie) }), h("td", { text: r.worlds.map((w) => `${w.cards} card${w.cards > 1 ? "s" : ""}: ${w.k}`).join(" · ") || "none" })));
+      tbl.append(h("tr", {}, h("td", { text: P === ME ? "You" : "Computer" }), h("td", { text: String(r.pts) }), h("td", { text: r.worlds.map((w) => `${w.cards} card${w.cards > 1 ? "s" : ""}: ${w.k}`).join(" · ") || "none" })));
     }
     dialog(head, [h("p", { text: `Decided by ${rec.why}. Rounds won: you ${s.p[ME].wins}, the computer ${s.p[AI].wins}.` }), tbl], [look(), h("button", { class: "primary", "data-act": "cpu-next-round" }, "Next round")]);
   }
@@ -625,7 +624,7 @@ export function createComputer(ctx) {
     const head = s.winner === null ? "The contest is a draw" : s.winner === ME ? "You win the contest" : "The computer wins the contest";
     const why = s.why === "3-point world" ? "with a world worth 3 world points" : s.why === "Cradle" ? "with Cradle (3 of each affinity)" : `on rounds, ${s.p[ME].wins}–${s.p[AI].wins}`;
     const tbl = h("table", {}, h("tr", {}, h("th", { text: "Round" }), h("th", { text: "Winner" }), h("th", { text: "How" }), h("th", { text: "You" }), h("th", { text: "Computer" })));
-    const pts = (x) => `${x.pts} point${x.pts === 1 ? "" : "s"}, tie ${x.tie}`;
+    const pts = (x) => `${x.pts} point${x.pts === 1 ? "" : "s"}`;
     for (const r of s.rounds) tbl.append(h("tr", {}, h("td", { text: String(r.r) }), h("td", { text: r.winner === null ? "draw" : r.winner === ME ? "you" : "computer" }), h("td", { text: r.why }), h("td", { text: pts(r.score[0]) }), h("td", { text: pts(r.score[1]) })));
     dialog(head, [h("p", { text: `Won ${why}.` }), tbl], [look(), h("button", { "data-act": "cpu-rematch" }, "Rematch"), h("button", { class: "primary", "data-act": "cpu-new" }, "New contest")]);
   }

@@ -27,13 +27,24 @@ const U = "M16 6.9 L24.2 21.1 H7.8 Z", Dn = "M7.8 11.7 H24.2 L16 25.9 Z";
 const JU = "M16 8.73 L24.3 24.4 H7.7 Z", JD = "M7.7 7.6 H24.3 L16 23.27 Z", JB = "M7.2 16 H24.8", JBL = "M7.2 16 H16", JBR = "M16 16 H24.8";
 const jw = 1.8;
 const J = (u, d, bl, br = bl) => `<path d="${JU}" ${st(u, jw)}/><path d="${JD}" ${st(d, jw)}/><path d="${JBL}" ${st(bl, jw)}/><path d="${JBR}" ${st(br, jw)}/>`;
+// Round 4 (Dec 16): Cam: "can't be gold cause earth is basically gold. the mixed colors are close but can't reconcile the
+// blue and red balance with the white and brown/gold balance". Round 5: the four colours given equal weight. In the
+// alchemical marks the up triangle is fire's and air's, the down triangle water's and earth's, so each triangle is split
+// between its two elements. Clip paths keep the mitred corners whole where a colour changes.
+const EV = { water: "#8AA3AC", earth: "#A88F6B", fire: "#B07560", air: "#C4C7BC" }; // evened: red and blue toned down, air dimmed
+const clip = (id, x, y, w, h) => `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`;
+const part = (d, c, id) => `<path d="${d}" ${st(c, jw)}${id ? ` clip-path="url(#${id})"` : ""}/>`;
+// pairs: left half / right half of each triangle
+const pairs = (P, tag) => `<defs>${clip(tag + "l", 0, 0, 16, 32)}${clip(tag + "r", 16, 0, 16, 32)}</defs>` +
+  part(JU, P.fire, tag + "l") + part(JU, P.air, tag + "r") + part(JD, P.water, tag + "l") + part(JD, P.earth, tag + "r") + part(JB, L);
+// sky and ground (K3, K4; dropped by the reviewer: the long sides make it read as fire and water): fire's rising sides and earth's ground line; water's falling sides and air's sky line
+const skyGround = (P, tag) => `<defs>${clip(tag + "t", 0, 0, 32, 9.6)}${clip(tag + "m", 0, 9.6, 32, 12.8)}${clip(tag + "b", 0, 22.4, 32, 10)}</defs>` +
+  part(JU, P.fire, tag + "t") + part(JU, P.fire, tag + "m") + part(JU, P.earth, tag + "b") +
+  part(JD, P.air, tag + "t") + part(JD, P.water, tag + "m") + part(JD, P.water, tag + "b") + part(JB, L);
 const OPTIONS = [
-  { k: "now", t: "Now: the black square", d: "For comparison.", svg: `<path d="M10 10 H22 V22 H10 Z" fill="#000" stroke="${L}" stroke-width="1.2" stroke-linejoin="miter"/>` },
-  { k: "J", t: "J · Light", d: "The ring's light colour, like the level disc. Tips now stop at the other triangle's base.", svg: J(L, L, L) },
-  { k: "J2", t: "J2 · Fire and water", d: "The up triangle in fire's colour, the down one in water's; the bar light.", svg: J(C.fire, C.water, L) },
-  { k: "J3", t: "J3 · All four colours", d: "Fire's up triangle, water's down triangle, the bar half earth, half air.", svg: J(C.fire, C.water, C.earth, C.air) },
-  { k: "J4", t: "J4 · Gold", d: "The pinnacle border's gold: the one pip that's every element reads as special.", svg: J("#C99C62", "#C99C62", "#C99C62") },
-  { k: "J5", t: "J5 · Light, gold bar", d: "Light triangles with a gold bar through them.", svg: J(L, L, "#C99C62") },
+  { k: "J", t: "J · Light", d: "For comparison: one colour.", svg: J(L, L, L) },
+  { k: "K1", t: "K1 · Pairs", d: "Each triangle split between its two elements: the up one fire (left) and air (right), the down one water (left) and earth (right). Light bar.", svg: pairs(C, "k1") },
+  { k: "K2", t: "K2 · Pairs, evened", d: "K1 with the red and blue toned down and air dimmed, so all four sit at about the same strength.", svg: pairs(EV, "k2") },
 ];
 const RCOL = { C: "#85837D", B: "#86A08C", A: "#A88FB0", S: "#C99C62" };
 const disc = (p, any) => {
@@ -55,8 +66,8 @@ h1 { font: 400 30px Cinzel, serif; margin: 0 0 4px; color: #e8e3d6; } .lead { co
 .big { width: 150px; height: 150px; } .big .disc { width: 150px; height: 150px; }
 .c6 .face { zoom: .6; } .c3 { display: flex; gap: 6px; } .c3 .face { zoom: .3; }
 .cap { color: #9aa49d; font: 12px "IBM Plex Sans", sans-serif; text-align: center; margin-top: 4px; }
-</style></head><body><div class="sheet"><h1>The wildcard pip: J in colours</h1>
-<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 4: J in colours.</p>
+</style></head><body><div class="sheet"><h1>The wildcard pip: J with four colours in balance</h1>
+<p class="lead">Each option large, then on Wilderness (any) and Sky Isle (air, any) at card size, then at table size beside water, fire and air pips (Glacier, Lava Field, Summit). Claude's options, Dec 16, round 5: the four colours given equal weight.</p>
 ${OPTIONS.map((o) => `<div class="row"><div><h2>${o.t}</h2><p>${o.d}</p></div><div class="big">${disc("any", o.svg)}</div>
 <div class="c6">${face("Wilderness", o.svg)}</div><div class="c6">${face("Sky Isle", o.svg)}</div>
 <div><div class="c3">${face("Wilderness", o.svg)}${face("Glacier", o.svg)}${face("Lava Field", o.svg)}${face("Summit", o.svg)}</div><div class="cap">table size</div></div></div>`).join("")}

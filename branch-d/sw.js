@@ -1,7 +1,7 @@
 // Rumor, Branch D table: works without signal once it has been opened once (Dec 16, for the holidays).
 // Pages and code: the network first, so updates arrive; the saved copy when there's no signal.
 // Pictures and fonts: the saved copy first. Bump VERSION with every change to the table.
-const VERSION = "rumor-d-2026-12-17h";
+const VERSION = "rumor-d-2026-12-17i";
 const FILES = [
 "./",
 "index.html",

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="css/d.css?v=2026-12-17g">
+  <link rel="stylesheet" href="css/d.css?v=2026-12-17h">
   <!-- The Branch D card pool with levels, read straight from js/cards-d.js, so it always matches the table. -->
   <style>
     html, body { overflow: auto; height: auto; display: block; }
@@ -27,7 +27,7 @@
     .cell .cap { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.35; }
     .cell .cap b { color: var(--text); font-weight: 500; }
   </style>
-  <script type="importmap">{ "imports": { "./js/state-d.js": "./js/state-d.js?v=2026-12-17g", "./js/cards-d.js": "./js/cards-d.js?v=2026-12-17g", "./js/face-d.js": "./js/face-d.js?v=2026-12-17g" } }</script>
+  <script type="importmap">{ "imports": { "./js/state-d.js": "./js/state-d.js?v=2026-12-17h", "./js/cards-d.js": "./js/cards-d.js?v=2026-12-17h", "./js/face-d.js": "./js/face-d.js?v=2026-12-17h" } }</script>
 </head>
 <body>
   <div class="poolwrap">
@@ -41,7 +41,7 @@
     import { CARDS } from "./js/cards-d.js";
     import { face, pipWords, RWORD } from "./js/face-d.js";
     const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
-    const WHY = { 1: "One pip, or none.", 2: "Two pips of different elements, or a single \"any\" pip.", 3: "Two of one element, three pips, or two pips with an \"any\".", 4: "Three of one element.", 5: "The pinnacles: four of one element, or one of each (Origin)." };
+    const WHY = { 1: "One fixed pip, or none.", 2: "Two pips of different elements, or one flexible pip (either of two elements, or any).", 3: "Two of one element, three pips, or two pips with an \"any\".", 4: "Three of one element.", 5: "The pinnacles: four of one element, or one of each (Origin)." };
     const EL = ["water", "earth", "fire", "air"];
     const elOf = (c) => { const s = new Set(c.p.flatMap((p) => (p === "any" ? ["any"] : p.split("|")))); return s.size === 1 ? [...s][0] : s.size === 0 ? "none" : "mixed"; };
     const groups = {

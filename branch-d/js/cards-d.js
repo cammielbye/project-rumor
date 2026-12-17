@@ -2,8 +2,9 @@
 // levels with the pips generally speaking but compensate for rarity and power as well."). Claude's first draft of the
 // levels, for Cam to change. Names and paintings are locked (CARD-30); pips and rarities are the Nov 23 pool's.
 // Draft rule: level = number of pips (a pip that is either of two elements, or any, still counts one; no pips = 1);
-// +1 when two or more pips are all one element (it races toward four of one); +1, once per card, for any "any" pip
-// (it fits any world); one of each element (Origin, a world point on its own) is 5. Most is 5. Rarity doesn't change a
+// +1 when two or more pips are all one element (it races toward four of one); +1, once per card, for a flexible pip,
+// one that can be either of two elements or any element (Cam, Dec 17, on the either-or places: "Maybe either or cards.
+// Are level 2." "So that even though they're single pip, there's a cost to it, which is taking up an extra tempo."); one of each element (Origin, a world point on its own) is 5. Most is 5. Rarity doesn't change a
 // level yet: open question (CARD-24 says rarer cards carry fewer restrictions; a level is a restriction). Pip order is always water, earth, fire, air.
 export const CARDS = [
   {"no": 1, "n": "Glacier", "r": "C", "lv": 1, "p": ["water"], "img": "001-glacier"},
@@ -18,12 +19,12 @@ export const CARDS = [
   {"no": 10, "n": "Grove", "r": "C", "lv": 1, "p": ["earth"], "img": "010-grove"},
   {"no": 11, "n": "Lava Flow", "r": "C", "lv": 1, "p": ["fire"], "img": "011-lava-flow"},
   {"no": 12, "n": "Bluff", "r": "C", "lv": 1, "p": ["air"], "img": "012-bluff"},
-  {"no": 13, "n": "Marsh", "r": "C", "lv": 1, "p": ["water|earth"], "img": "013-marsh"},
-  {"no": 14, "n": "Steam Vent", "r": "C", "lv": 1, "p": ["water|fire"], "img": "014-steam-vent"},
-  {"no": 15, "n": "Sea Stack", "r": "C", "lv": 1, "p": ["water|air"], "img": "015-sea-stack"},
-  {"no": 16, "n": "Flint", "r": "C", "lv": 1, "p": ["earth|fire"], "img": "016-flint"},
-  {"no": 17, "n": "Pass", "r": "C", "lv": 1, "p": ["earth|air"], "img": "017-pass"},
-  {"no": 18, "n": "Scrubland", "r": "C", "lv": 1, "p": ["fire|air"], "img": "018-scrubland"},
+  {"no": 13, "n": "Marsh", "r": "C", "lv": 2, "p": ["water|earth"], "img": "013-marsh"},
+  {"no": 14, "n": "Steam Vent", "r": "C", "lv": 2, "p": ["water|fire"], "img": "014-steam-vent"},
+  {"no": 15, "n": "Sea Stack", "r": "C", "lv": 2, "p": ["water|air"], "img": "015-sea-stack"},
+  {"no": 16, "n": "Flint", "r": "C", "lv": 2, "p": ["earth|fire"], "img": "016-flint"},
+  {"no": 17, "n": "Pass", "r": "C", "lv": 2, "p": ["earth|air"], "img": "017-pass"},
+  {"no": 18, "n": "Scrubland", "r": "C", "lv": 2, "p": ["fire|air"], "img": "018-scrubland"},
   {"no": 19, "n": "Wilderness", "r": "C", "lv": 2, "p": ["any"], "img": "019-wilderness"},
   {"no": 20, "n": "Delta", "r": "B", "lv": 2, "p": ["water", "earth"], "img": "020-delta"},
   {"no": 21, "n": "Hot Spring", "r": "B", "lv": 2, "p": ["water", "fire"], "img": "021-hot-spring"},

@@ -11,6 +11,8 @@
     "test:rules": "node scripts/test-rules3.mjs",
     "sim": "node sim/sim.js",
     "sim:test": "node sim/test-rules.js",
-    "test:c": "node scripts/test-branch-c.mjs"
+    "test:c": "node scripts/test-branch-c.mjs",
+    "test:d": "node scripts/test-branch-d.mjs",
+    "test:d-link": "node scripts/test-branch-d-link.mjs"
   }
 }

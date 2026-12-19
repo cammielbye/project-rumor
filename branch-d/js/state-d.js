@@ -2,8 +2,12 @@
 // worlds, an open binder with no drawing, one binder for all rounds with a void, returns to the owner's binder, the
 // stake, conceding any time). Cam's Dec 14 rules, enforced here:
 //   - Cards have levels 1 to 5. On turn N you may play cards whose levels add up to N, so more than one card a turn.
-//   - A turn: the player going first passes or places their cards face down where they'd be played; then the other
-//     player does the same; once both have locked in, every card turns face up together.
+//   - A turn goes back and forth one card at a time (Dec 18, by voice, "Let's lock that in for the moment"): "any time
+//     that any player plays a card, it goes back to the opponent, for a chance to play to respond. Basically, but
+//     there's no stack. It's all one card at a time". "if player 1 passes during their turn and then player 2 passes
+//     during their turn, the turn ends. If player 1 passes during their turn and then player 2 plays a card, player 1
+//     gets a chance to play a card again." Cards go down face down and all turn face up at the end of the turn ("maybe
+//     we stick to flipped at the end of turn").
 //   - The player who goes first alternates each turn. A pass is only for that turn, never the round.
 //   - "The player with the most world points at the end of turn 5 wins the round."
 //   - Balanced worlds (Dec 16, chosen for the holiday table): a world scores only when its pips are exactly four of one
@@ -12,7 +16,9 @@
 //   - A tie on world points goes to the player with fewer places on the table (Dec 16: "I like fewer places wins tie
 //     breaks. that gives more powerful cards a benefit on top of their efficiency in the binder. let's go with that for
 //     now until we test it."). Still equal: a tied round. (The most-pips tie-break was removed from every branch, Dec 16.)
-// Claude's readings, not Cam's: levels add up to at most the turn's number; a pip that is either of two elements, or
+// Levels add up across the whole turn (Dec 18: "definitely just total of 3 for the turn"), however many moves it takes.
+// Claude's readings, not Cam's: a card you've put down can be taken back until you press Play, which hands the move
+// over; levels add up to at most the turn's number; a pip that is either of two elements, or
 // any, counts as whichever helps; cards go only into your own worlds; when a round ends its cards go to their owner's void; best of three;
 // the alternation carries on across rounds; binders by stage (early 15, mid 20, late 24).
 // Pure functions, no DOM, so scripts/test-branch-d.mjs can run it.
@@ -40,13 +46,13 @@ export const otherOf = (x) => 1 - x;
 export function newContest({ stage = "mid", first = 0, names = ["Player 1", "Player 2"], rng = Math.random, binders = null } = {}) {
   const P = [0, 1].map((x) => ({ name: names[x], binder: (binders ? binders[x] : binderFor(stage, rng)).slice(), voidPile: [], worlds: [emptyWorld()], played: [] }));
   for (const p of P) if (p.binder.length < MIN_BINDER || p.binder.length > MAX_BINDER) throw new Error(`a binder holds 15 to 24 cards, not ${p.binder.length}`);
-  const s = { between: false, stage, round: 1, turn: 1, lead: first, step: 0, wins: [0, 0], rounds: [], P, seq: 0, over: null, pending: [[], []], passed: [false, false], log: [] };
+  const s = { between: false, stage, round: 1, turn: 1, lead: first, toMove: first, draft: null, streak: 0, last: null, wins: [0, 0], rounds: [], P, seq: 0, over: null, pending: [[], []], log: [] };
   s.log.unshift(`Round 1, turn 1. ${names[first]} goes first.`);
   return s;
 }
 
-// Whose move it is: the turn's first player, then the other.
-export const active = (s) => (s.step === 0 ? s.lead : otherOf(s.lead));
+// Whose move it is. The turn's first player starts; every play or pass hands the move to the other player.
+export const active = (s) => s.toMove;
 export const budgetUsed = (s, x) => s.pending[x].reduce((n, id) => n + card(locate(s, id).t.no).lv, 0);
 export const budgetLeft = (s, x) => s.turn - budgetUsed(s, x);
 
@@ -62,30 +68,31 @@ export function locate(s, id) {
 export function place(s, no, w, k) {
   if (s.over || s.between) return false;
   const x = active(s), p = s.P[x], i = p.binder.indexOf(no), world = p.worlds[w];
-  if (i < 0 || !world || k < 0 || k >= WORLD_SIZE || world[k]) return false;
+  if (s.draft || i < 0 || !world || k < 0 || k >= WORLD_SIZE || world[k]) return false; // one card at a time
   if (card(no).lv > budgetLeft(s, x)) return false;
   p.binder.splice(i, 1);
   world[k] = { id: "c" + ++s.seq, no, owner: x, down: true };
-  s.pending[x].push(world[k].id);
+  s.pending[x].push(world[k].id); s.draft = world[k].id;
   return true;
 }
-// Take back a card you placed this turn, before you lock in.
+// Take back the card you just put down, before you press Play.
 export function unplace(s, id) {
   const x = active(s), at = locate(s, id);
-  if (s.over || !at || !s.pending[x].includes(id)) return false;
+  if (s.over || !at || s.draft !== id) return false;
   s.P[x].worlds[at.w][at.k] = null; s.P[x].binder.push(at.t.no);
-  s.pending[x] = s.pending[x].filter((q) => q !== id);
+  s.pending[x] = s.pending[x].filter((q) => q !== id); s.draft = null;
   return true;
 }
 
-// Lock in what you placed, or pass if you placed nothing. When both have locked in, everything turns face up.
+// Play the card you put down, or pass if you put none down. Either way the move goes to the other player; two passes
+// in a row end the turn, and everything placed this turn turns face up.
 export function lock(s) {
   if (s.over || s.between) return false;
-  const x = active(s), n = s.pending[x].length;
-  s.passed[x] = n === 0;
-  s.log.unshift(n ? `${s.P[x].name} placed ${n} card${n > 1 ? "s" : ""} face down.` : `${s.P[x].name} passed turn ${s.turn}.`);
-  if (s.step === 0) { s.step = 1; return true; }
-  reveal(s);
+  const x = active(s);
+  if (s.draft) { s.draft = null; s.streak = 0; s.last = { x, t: "play" }; s.log.unshift(`${s.P[x].name} placed a card face down.`); }
+  else { s.streak++; s.last = { x, t: "pass" }; s.log.unshift(`${s.P[x].name} passed.`); }
+  if (s.streak >= 2) { reveal(s); return true; }
+  s.toMove = otherOf(x);
   return true;
 }
 function reveal(s) {
@@ -96,7 +103,7 @@ function reveal(s) {
   }
   s.pending = [[], []];
   if (s.turn >= TURNS) return endRound(s);
-  s.turn++; s.lead = otherOf(s.lead); s.step = 0; s.passed = [false, false];
+  s.turn++; s.lead = otherOf(s.lead); s.toMove = s.lead; s.draft = null; s.streak = 0; s.last = null;
   s.log.unshift(`Turn ${s.turn}. ${s.P[s.lead].name} goes first.`);
 }
 
@@ -140,7 +147,7 @@ export function nextRound(s) {
   s.between = false;
   for (const side of [0, 1]) { for (const world of s.P[side].worlds) for (const t of world) if (t) s.P[t.owner].voidPile.push(t.no); s.P[side].worlds = [emptyWorld()]; }
   if (s.round >= 3) s.log.unshift("Three rounds and still even: play another round.");
-  s.round++; s.turn = 1; s.lead = otherOf(s.lead); s.step = 0; s.passed = [false, false];
+  s.round++; s.turn = 1; s.lead = otherOf(s.lead); s.toMove = s.lead; s.draft = null; s.streak = 0; s.last = null;
   s.log.unshift(`Round ${s.round}, turn 1. ${s.P[s.lead].name} goes first.`);
   return true;
 }
@@ -171,7 +178,7 @@ export function concede(s, x) { if (s.over) return false; s.log.unshift(`${s.P[x
 function finish(s, winner, conceded) {
   // a card still face down was never played, so it goes back to its owner's binder
   for (const x of [0, 1]) for (const id of s.pending[x]) { const at = locate(s, id); if (at) { s.P[x].worlds[at.w][at.k] = null; s.P[x].binder.push(at.t.no); } }
-  s.pending = [[], []];
+  s.pending = [[], []]; s.draft = null;
   s.over = { winner, loser: otherOf(winner), conceded, claimed: null };
   if (!s.P[s.over.loser].played.length) s.over.claimed = 0; // nothing was played, so nothing to take: the stake is settled
   s.log.unshift(`${s.P[winner].name} won the contest.`);

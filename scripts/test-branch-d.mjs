@@ -26,41 +26,57 @@ const B0 = [...ones.slice(0, 10), ...twos.slice(0, 5), ...threes.slice(0, 5)];
 const B1 = [...ones.slice(10, 20), ...twos.slice(5, 10), ...threes.slice(5, 10)];
 const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
 
-// turn 1: one level; the first player places face down, then the other, then both turn up
+const play = (s, no, w, k) => D.place(s, no, w, k) && D.lock(s);
+const pass = (s) => D.lock(s);
+
+// turn 1: one level; one card at a time, back and forth (Dec 18); everything turns up at the end of the turn
 {
   const s = fresh();
   ok(D.active(s) === 0, "player going first moves first");
   ok(!D.place(s, twos[0], 0, 0), "a level 2 card won't fit turn 1");
   ok(D.place(s, ones[0], 0, 0), "a level 1 card fits turn 1");
-  ok(!D.place(s, ones[1], 0, 1), "turn 1 allows one level in all");
+  ok(!D.place(s, ones[1], 0, 1), "one card at a time");
   ok(D.locate(s, s.pending[0][0]).t.down, "placed face down");
   ok(!D.place(s, ones[10], 0, 0), "the other player can't place out of turn");
   D.lock(s);
-  ok(D.active(s) === 1 && s.step === 1, "then the other player");
+  ok(D.active(s) === 1 && s.last.t === "play", "playing a card hands the move to the other player");
   ok(s.P[0].worlds[0][0].down, "still face down while the other player chooses");
-  ok(!D.place(s, ones[1], 0, 1), "can't place in the other player's world");
-  ok(D.place(s, ones[10], 0, 2), "the other player places in their own world");
-  D.lock(s);
-  ok(!s.P[0].worlds[0][0].down && !s.P[1].worlds[0][2].down, "both turn face up together");
+  ok(!D.place(s, ones[1], 0, 1), "can't play the other player's cards");
+  ok(play(s, ones[10], 0, 2), "the other player answers in their own world");
+  ok(D.active(s) === 0 && !D.place(s, ones[1], 0, 1), "back to the first player, whose one level is spent");
+  pass(s);
+  ok(D.active(s) === 1 && s.turn === 1, "one pass doesn't end the turn");
+  pass(s);
+  ok(!s.P[0].worlds[0][0].down && !s.P[1].worlds[0][2].down, "two passes in a row: everything turns face up together");
   ok(s.turn === 2 && s.lead === 1 && D.active(s) === 1, "turn 2: the other player goes first");
 }
 
-// several cards a turn; take one back before locking in
+// a pass, then a play: the player who passed gets another chance
 {
   const s = fresh();
-  D.lock(s); D.lock(s); // both pass turn 1
-  ok(s.turn === 2 && s.P[0].worlds[0].every((t) => !t), "passing places nothing");
-  ok(D.place(s, ones[10], 0, 0) && D.place(s, ones[11], 0, 1), "two level 1 cards on turn 2");
-  ok(D.budgetLeft(s, 1) === 0, "turn 2 is spent");
-  const id = s.pending[1][1];
-  ok(D.unplace(s, id) && s.P[1].binder.includes(ones[11]) && D.budgetLeft(s, 1) === 1, "take a card back before locking in");
-  ok(D.place(s, ones[11], 0, 1), "and place it again");
-  D.lock(s);
-  ok(D.place(s, twos[0], 0, 0), "a level 2 on turn 2");
-  D.lock(s);
+  pass(s); pass(s); // turn 1: nothing
+  pass(s); // turn 2, lead 1 passes
+  ok(D.active(s) === 0 && play(s, ones[0], 0, 0), "the other player plays");
+  ok(D.active(s) === 1 && s.turn === 2, "so the player who passed gets another chance");
+  ok(play(s, ones[10], 0, 0), "and can play after all");
+  ok(play(s, ones[1], 0, 1) && D.budgetLeft(s, 0) === 0, "two level 1 cards over two moves");
+  ok(play(s, ones[11], 0, 1) && D.budgetLeft(s, 1) === 0, "the turn's levels add up across moves");
+  pass(s); pass(s);
   ok(s.turn === 3 && s.lead === 0, "turn 3: back to the first player");
+}
+
+// take back the card you just put down, before you press Play
+{
+  const s = fresh();
+  pass(s); pass(s);
+  ok(D.place(s, ones[10], 0, 0), "put one down");
+  const id = s.pending[1][0];
+  ok(D.unplace(s, id) && s.P[1].binder.includes(ones[10]) && D.budgetLeft(s, 1) === 2 && !s.draft, "take it back");
+  ok(play(s, twos[5], 0, 0), "a level 2 on turn 2 instead");
+  ok(!D.unplace(s, s.pending[1][0]), "once played, it stays");
+  pass(s); pass(s);
   // passed turns 1 and 2? a pass is only for that turn: three level 1 cards on turn 3
-  ok(D.place(s, ones[0], 0, 1) && D.place(s, ones[1], 0, 2) && D.place(s, ones[2], 0, 3), "three level 1 cards on turn 3");
+  ok(play(s, ones[0], 0, 1) && pass(s) && play(s, ones[1], 0, 2) && pass(s) && play(s, ones[2], 0, 3), "three level 1 cards on turn 3");
 }
 
 // world points (DUEL-33): four of one element, or one of each; a world scores one point at most
@@ -100,7 +116,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   ok(v1.P[0].worlds[0][0].no === 0 && v1.P[0].worlds[0][0].down, "the other player's face-down card has no name");
   ok(D.viewFor(s, 0).P[0].worlds[0][0].no === ones[0], "your own face-down card keeps its name");
   ok(s.P[0].worlds[0][0].no === ones[0], "the view is a copy; the game is untouched");
-  ok(D.apply(s, 0, { t: "lock" }) && D.apply(s, 1, { t: "lock" }), "lock in, then the other seat");
+  ok(D.apply(s, 0, { t: "lock" }) && !D.apply(s, 0, { t: "lock" }) && D.apply(s, 1, { t: "lock" }) && D.apply(s, 0, { t: "lock" }), "play, then the other seat; two passes end the turn");
   ok(D.viewFor(s, 1).P[0].worlds[0][0].no === ones[0], "once it turns up, both see it");
   ok(!D.apply(s, 0, { t: "nonsense" }) && !D.apply(s, 0, null), "unknown actions do nothing");
   ok(D.apply(s, 1, { t: "concede" }) && s.over.winner === 0, "either seat can concede");
@@ -114,14 +130,13 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   const e = CARDS.filter((c) => c.p.join() === "earth").map((c) => c.no);
   s.P[0].binder = [...w.slice(0, 4), ...ones.filter((no) => !w.includes(no) && !e.includes(no)).slice(0, 11)];
   s.P[1].binder = [...e.slice(0, 3), ...ones.filter((no) => !w.includes(no) && !e.includes(no)).slice(11, 23)];
-  // turn 1 (lead 0): 0 plays a water; 1 passes
-  D.place(s, w[0], 0, 0); D.lock(s); D.lock(s);
-  // turn 2 (lead 1): 1 passes; 0 plays two waters
-  D.lock(s); D.place(s, w[1], 0, 1); D.place(s, w[2], 0, 2); D.lock(s);
+  // turn 1 (lead 0): 0 plays a water; both pass
+  play(s, w[0], 0, 0); pass(s); pass(s);
+  // turn 2 (lead 1): 1 passes; 0 plays two waters, one move at a time
+  pass(s); play(s, w[1], 0, 1); pass(s); play(s, w[2], 0, 2); pass(s); pass(s);
   ok(D.points(s, 0) === 0, "three waters aren't a point yet");
   // turn 3 (lead 0): 0 plays the fourth water; 1 plays three earths
-  D.place(s, w[3], 0, 3); D.lock(s);
-  D.place(s, e[0], 0, 0); D.place(s, e[1], 0, 1); D.place(s, e[2], 0, 2); D.lock(s);
+  play(s, w[3], 0, 3); play(s, e[0], 0, 0); pass(s); play(s, e[1], 0, 1); pass(s); play(s, e[2], 0, 2); pass(s); pass(s);
   ok(D.points(s, 0) === 1 && D.points(s, 1) === 0, "four waters score a point");
   D.lock(s); D.lock(s); // turn 4
   ok(s.round === 1 && s.turn === 5, "five turns to a round");
@@ -149,8 +164,9 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   const w = CARDS.filter((c) => c.p.join() === "water").map((c) => c.no);
   s.P[0].binder = [...w.slice(0, 2), ...ones.filter((no) => !w.includes(no)).slice(0, 13)];
   // turn 1: player 1 plays a water; turn 2: player 2 plays two level 1s; both worlds score nothing
-  D.place(s, w[0], 0, 0); D.lock(s); D.lock(s);
-  D.place(s, s.P[1].binder.find((no) => D.card(no).lv === 1), 0, 0); D.place(s, s.P[1].binder.filter((no) => D.card(no).lv === 1)[1], 0, 1); D.lock(s); D.lock(s);
+  play(s, w[0], 0, 0); pass(s); pass(s);
+  const l1 = s.P[1].binder.filter((no) => D.card(no).lv === 1);
+  play(s, l1[0], 0, 0); pass(s); play(s, l1[1], 0, 1); pass(s); pass(s);
   for (let k = 0; k < 6; k++) D.lock(s);
   ok(s.rounds[0].winner === 0, "0-0 in world points: fewer places on the table wins");
 }
@@ -166,7 +182,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
 }
 {
   const s = fresh();
-  D.place(s, ones[0], 0, 0); D.lock(s); D.place(s, ones[10], 0, 0); D.lock(s);
+  play(s, ones[0], 0, 0); play(s, ones[10], 0, 0); pass(s); pass(s);
   D.concede(s, 1);
   ok(D.claimable(s).join() === String(ones[10]), "the winner takes from what the loser played");
   ok(D.claim(s, ones[10]) && s.over.claimed === ones[10], "the claim");
@@ -177,7 +193,7 @@ const fresh = () => D.newContest({ binders: [B0, B1], first: 0 });
   const s = fresh();
   D.place(s, ones[0], 0, 0); D.lock(s);
   ok(!D.returnCard(s, s.P[0].worlds[0][0].id), "a face-down card can't be touched by hand");
-  D.lock(s);
+  pass(s); pass(s);
   ok(D.returnCard(s, s.P[0].worlds[0][0].id) && s.P[0].binder.includes(ones[0]), "returns go to the owner's binder");
 }
 

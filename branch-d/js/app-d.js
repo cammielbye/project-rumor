@@ -86,12 +86,12 @@ function save() {
 function act(a, seat = me()) {
   const keep = a.t === "addWorld" ? ui.sel : null; // starting another world keeps the card you picked
   if (mode === "guest") { F.net && F.net.send({ type: "act", a }); ui.sel = keep; ui.view = null; render(); return; }
-  const snap = JSON.stringify(S), who = D.active(S), step = S.step, turn = S.turn;
+  const snap = JSON.stringify(S), who = D.active(S), turn = S.turn;
   if (!D.apply(S, seat, a)) { render(); return; }
   if (mode === "pass") {
     undo.push(snap); if (undo.length > 60) undo.shift();
     // Undo reaches only your own placements this move, so nobody steps back into the other player's hidden cards.
-    if (S.over || D.active(S) !== who || S.step !== step || S.turn !== turn) undo = [];
+    if (S.over || D.active(S) !== who || S.turn !== turn) undo = [];
     if (!S.over && D.active(S) !== who) ui.handover = true;
   }
   ui.sel = keep; ui.view = null;
@@ -133,19 +133,19 @@ function barHTML() {
   const head = `Round <b>${S.round}</b> · turn <b>${S.turn}</b> of ${D.TURNS}`;
   if (mode === "pass" && ui.handover) return `<div class="say">${head} · <b>${esc(name(x))}</b>'s move</div>`;
   if (!myMove()) return `<div class="say">${head} · waiting for <b>${online() ? "them" : esc(name(x))}</b>…</div><div class="btns phone"><button data-act="screen" data-to="binder">Binder</button></div>`;
-  const theirs = S.step === 1 ? (S.passed[o] ? `${esc(subj(o))} passed. ` : `${esc(subj(o))} placed ${S.pending[o].length} face down. `) : "";
-  const used = D.budgetUsed(S, x), n = S.pending[x].length;
+  const theirs = S.last && S.last.x === o ? (S.last.t === "pass" ? `${esc(subj(o))} passed. ` : `${esc(subj(o))} placed a card face down. `) : "";
+  const used = D.budgetUsed(S, x), n = S.draft ? 1 : 0;
   const sel = ui.sel !== null ? D.card(ui.sel) : null;
-  return `<div class="say">${theirs}${head} · levels <b>${used}</b> of ${S.turn}${sel ? `<br><b>${esc(sel.n)}</b> · level ${sel.lv} · ${esc(pipWords(sel.no))}: tap an empty place` : D.budgetLeft(S, x) > 0 ? '<span class="nudge"> · pick a card from your binder</span>' : ""}</div><div class="btns">
+  return `<div class="say">${theirs}${head} · levels <b>${used}</b> of ${S.turn}${sel ? `<br><b>${esc(sel.n)}</b> · level ${sel.lv} · ${esc(pipWords(sel.no))}: tap an empty place` : n ? '<br>Play it, or tap it to take it back' : D.budgetLeft(S, x) > 0 ? '<span class="nudge"> · pick a card from your binder</span>' : ""}</div><div class="btns">
     <button data-act="screen" data-to="binder" class="phone">Binder</button>
-    <button data-act="lock" class="go">${n ? `Lock in ${n}` : "Pass this turn"}</button>
+    <button data-act="lock" class="go">${n ? "Play" : "Pass"}</button>
     <button data-act="concede" class="warn">Concede</button></div>`;
 }
 
 function panelHTML() {
   if (mode === "pass" && ui.handover && !S.over) return `<h2>${esc(name(D.active(S)))}'s binder <span>hidden</span></h2><p class="hint">Hand the phone to ${esc(name(D.active(S)))}.</p>${logHTML()}`;
   const x = me(), b = S.P[x].binder, pages = Math.max(1, Math.ceil(b.length / 4));
-  const can = myMove(), left = can ? D.budgetLeft(S, x) : 0;
+  const can = myMove() && !S.draft, left = can ? D.budgetLeft(S, x) : 0;
   const pocket = (no) => {
     if (no === undefined) return '<div class="pocket"></div>';
     const fits = can && D.card(no).lv <= left;
@@ -239,7 +239,7 @@ function overlayHTML() {
   }
   if (mode === "pass" && ui.handover && !S.over) {
     const x = D.active(S), o = D.otherOf(x);
-    const what = S.step === 1 ? (S.passed[o] ? `${esc(name(o))} passed this turn.` : `${esc(name(o))} placed ${S.pending[o].length} card${S.pending[o].length === 1 ? "" : "s"} face down.`) : `Turn ${S.turn}: ${esc(name(x))} goes first.`;
+    const what = S.last && S.last.x === o ? (S.last.t === "pass" ? `${esc(name(o))} passed.` : `${esc(name(o))} placed a card face down.`) : `Turn ${S.turn}: ${esc(name(x))} goes first.`;
     return `<div class="box"><h2>${esc(name(x))}'s move</h2><p>${what}</p><p>Hand the phone to ${esc(name(x))}.</p>
       <div class="btns"><button data-act="look" class="go">I'm ${esc(name(x))}: show my binder</button></div></div>`;
   }
@@ -295,7 +295,7 @@ document.addEventListener("click", (e) => {
   if (a === "bcard") {
     const no = +d.no;
     // tap once to pick a card that fits; tap it again (or tap one that doesn't fit) to see it large
-    if (ui.sel === no || !myMove() || D.card(no).lv > D.budgetLeft(S, me())) { ui.view = no; if (ui.sel === no) ui.sel = null; render(); return; }
+    if (ui.sel === no || !myMove() || S.draft || D.card(no).lv > D.budgetLeft(S, me())) { ui.view = no; if (ui.sel === no) ui.sel = null; render(); return; }
     ui.sel = no; ui.screen = "table"; render(); scrollTo(0, 0); return; // picked: back to the table to choose its place
   }
   if (a === "next") return act({ t: "next" });

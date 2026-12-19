@@ -5,7 +5,10 @@
 // +1 when two or more pips are all one element (it races toward four of one); +1, once per card, for a flexible pip,
 // one that can be either of two elements or any element (Cam, Dec 17, on the either-or places: "Maybe either or cards.
 // Are level 2." "So that even though they're single pip, there's a cost to it, which is taking up an extra tempo."); one of each element (Origin, a world point on its own) is 5. Most is 5. Rarity doesn't change a
-// level yet: open question (CARD-24 says rarer cards carry fewer restrictions; a level is a restriction). Pip order is always water, earth, fire, air.
+// level yet: open question. Level 0 (Cam, Dec 18): "some 1 pip places that are level 0 ... that you could play at
+// any time ... They can always be the last word." "Let's start with 1 per element for now. And only single pips." The
+// four rare single pips, "let's just have those be them"; which name and painting each carries is still open.
+// (The open question (CARD-24 says rarer cards carry fewer restrictions; a level is a restriction). Pip order is always water, earth, fire, air.
 export const CARDS = [
   {"no": 1, "n": "Glacier", "r": "C", "lv": 1, "p": ["water"], "img": "001-glacier"},
   {"no": 2, "n": "Bedrock", "r": "C", "lv": 1, "p": ["earth"], "img": "002-bedrock"},
@@ -71,10 +74,10 @@ export const CARDS = [
   {"no": 62, "n": "Moor", "r": "A", "lv": 4, "p": ["earth", "earth", "earth"], "img": "062-moor"},
   {"no": 63, "n": "Cinder Field", "r": "A", "lv": 4, "p": ["fire", "fire", "fire"], "img": "063-cinder-field"},
   {"no": 64, "n": "Peak", "r": "A", "lv": 4, "p": ["air", "air", "air"], "img": "064-peak"},
-  {"no": 65, "n": "Ice Sheet", "r": "A", "lv": 1, "p": ["water"], "img": "065-ice-sheet"},
-  {"no": 66, "n": "Thicket", "r": "A", "lv": 1, "p": ["earth"], "img": "066-thicket"},
-  {"no": 67, "n": "Badlands", "r": "A", "lv": 1, "p": ["fire"], "img": "067-badlands"},
-  {"no": 68, "n": "Wind Gap", "r": "A", "lv": 1, "p": ["air"], "img": "068-wind-gap"},
+  {"no": 65, "n": "Ice Sheet", "r": "A", "lv": 0, "p": ["water"], "img": "065-ice-sheet"},
+  {"no": 66, "n": "Thicket", "r": "A", "lv": 0, "p": ["earth"], "img": "066-thicket"},
+  {"no": 67, "n": "Badlands", "r": "A", "lv": 0, "p": ["fire"], "img": "067-badlands"},
+  {"no": 68, "n": "Wind Gap", "r": "A", "lv": 0, "p": ["air"], "img": "068-wind-gap"},
   {"no": 83, "n": "Ice Floe", "r": "C", "lv": 1, "p": ["water"], "img": "083-ice-floe"},
   {"no": 84, "n": "Shoal", "r": "C", "lv": 1, "p": ["water"], "img": "084-shoal"},
   {"no": 85, "n": "Fen", "r": "B", "lv": 2, "p": ["water", "earth"], "img": "085-fen"},

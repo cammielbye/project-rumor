@@ -9,7 +9,7 @@ const byLv = (lv) => CARDS.filter((c) => c.lv === lv).map((c) => c.no);
 
 // the pool: the 86 locked landscapes, each with a level from 1 to 5
 ok(CARDS.length === 86, "86 landscapes");
-ok(CARDS.every((c) => Number.isInteger(c.lv) && c.lv >= 1 && c.lv <= 5), "levels 1 to 5");
+ok(CARDS.every((c) => Number.isInteger(c.lv) && c.lv >= 0 && c.lv <= 5), "levels 0 to 5 (level 0 since Dec 18)");
 ok(D.card(96).lv === 5 && D.card(100).lv === 5, "pinnacles are level 5");
 ok(D.card(1).lv === 1 && D.card(20).lv === 2 && D.card(40).lv === 3 && D.card(61).lv === 4, "draft levels follow pips");
 
@@ -63,6 +63,16 @@ const pass = (s) => D.lock(s);
   ok(play(s, ones[11], 0, 1) && D.budgetLeft(s, 1) === 0, "the turn's levels add up across moves");
   pass(s); pass(s);
   ok(s.turn === 3 && s.lead === 0, "turn 3: back to the first player");
+}
+
+// level 0 (Dec 18): one per element, single pip, playable with the turn's levels spent
+{
+  const zeros = CARDS.filter((c) => c.lv === 0);
+  ok(zeros.length === 4 && zeros.every((c) => c.p.length === 1 && c.r === "A") && new Set(zeros.map((c) => c.p[0])).size === 4, "four level 0 places, one per element, single pip, rare");
+  const s = D.newContest({ binders: [[...B0.slice(0, 19), zeros[0].no], B1], first: 0 });
+  ok(play(s, ones[0], 0, 0) && D.budgetLeft(s, 0) === 0, "turn 1 spent");
+  ok(play(s, ones[10], 0, 0), "they answer");
+  ok(play(s, zeros[0].no, 0, 1), "a level 0 still fits: the last word");
 }
 
 // take back the card you just put down, before you press Play

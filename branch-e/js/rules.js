@@ -1,12 +1,16 @@
 // Branch E: the rules of a contest. Pure functions over a plain JSON state, no DOM, so the tests, the simulations, the
 // computer opponent, a save file and a linked friend all use the same thing.
 //
-// CAM'S (Branch D's settled list, unchanged): levels; levels add up to the turn's number across the whole turn; one card
-// at a time, face down, back and forth, two passes in a row end the turn, then everything flips; nobody is passed
-// automatically; the first player alternates every turn; five turns a round; balanced worlds only; a tie goes to fewer
+// CAM'S (Branch D's settled list): levels; levels add up to the turn's number across the whole turn; face down, back and
+// forth, then everything flips; nobody is passed automatically; the first player alternates every turn; five turns a round; balanced worlds only; a tie goes to fewer
 // places; best of three; one binder for all rounds; the void; the stake is what you played; conceding any time.
 // Fire destroys (to the void), water washes back (to the owner's binder), earth buries (flipped over, uncovered by paying
 // for it again or waiting for the next round), air moves; "you just can't bury a card that somebody only just played".
+//
+// BEING TRIED (Cam, Dec 22, after playing: "I kind of like the idea that I could 'lock in' more than one play at a time,
+// then pass, then continue if my opponent played something"): on your move you put down as many cards as you like, then
+// lock them in, which hands over the move. If the other player then plays something you can go on with the levels you
+// have left; if they play nothing, the turn ends. Branch D still plays one card at a time.
 //
 // CLAUDE'S CALLS, to fill the gaps (each is listed in the Branch E doc):
 //   1. Cards flip in the order they were played, so there is never a tie to break about what happens first.
@@ -43,7 +47,7 @@ export function newContest({ binders, names = ["Player 1", "Player 2"], first = 
   for (const b of binders) { const e = checkBinder(b); if (e) throw new Error(e); }
   const P = [0, 1].map((x) => ({ name: names[x], size: binders[x].length, book: [...binders[x]], binder: [...binders[x]], voidPile: [], worlds: [emptyWorld()], played: [],
     spent: 0, bonus: 0, nextBonus: 0, tall: false, look: false, eaves: false }));
-  const s = { v: 1, best, round: 1, turn: 1, turns: TURNS, lead: first, lead0: first, toMove: first, phase: "play", draft: null, streak: 0, last: null,
+  const s = { v: 1, best, round: 1, turn: 1, turns: TURNS, lead: first, lead0: first, toMove: first, phase: "play", drafts: [], said: 0, moved: false, last: null,
     queue: [], fx: null, ask: null, seq: 0, wins: [0, 0], total: [0, 0], rounds: [], stake: 1, call: false, allin: false, P, over: null, log: [], beat: 0, note: null };
   say(s, `Round 1, turn 1. ${names[first]} goes first.`);
   return s;
@@ -51,6 +55,9 @@ export function newContest({ binders, names = ["Player 1", "Player 2"], first = 
 function say(s, t) { s.log.unshift(t); if (s.log.length > 120) s.log.length = 120; }
 // The table's caption for what just happened: who, which card, what it did, and to whom.
 function note(s, n) { s.beat++; s.note = { beat: s.beat, ...n }; }
+
+// A contest saved before Dec 22 held one card at a time.
+export function mend(s) { if (s && !s.drafts) { s.drafts = s.draft ? [s.draft] : []; delete s.draft; s.said = 0; s.moved = !!s.queue.length || !!s.streak; delete s.streak; } return s; }
 
 // ---- reading the table ----
 export function locate(s, id) {
@@ -93,6 +100,8 @@ export const immune = (t, verb) => !t.down && (card(t.no).fx.no || []).includes(
 
 // ---- moves ----
 const openMove = (s, x) => !s.over && s.phase === "play" && s.toMove === x;
+// After Hush the other player gets one more card, whatever it is.
+export const roomFor = (s, x) => s.hush !== x || !s.drafts.length;
 // A spot in one of your worlds; w one past the end starts a new world, up to three.
 const openSpot = (s, side, w, k) => {
   const ws = s.P[side].worlds; if (k < 0 || k >= SPOTS || w < 0) return false;
@@ -103,39 +112,42 @@ function tidy(s, side) { const ws = s.P[side].worlds; while (ws.length > 1 && ws
 
 export function place(s, x, no, w, k) {
   const p = s.P[x], i = p.binder.indexOf(no), c = card(no);
-  if (!openMove(s, x) || s.draft || i < 0 || c.kind !== "place" || !openSpot(s, x, w, k)) return false;
+  if (!openMove(s, x) || !roomFor(s, x) || i < 0 || c.kind !== "place" || !openSpot(s, x, w, k)) return false;
   const cost = costOf(s, x, no); if (cost > levelsLeft(s, x)) return false;
   p.binder.splice(i, 1);
   const id = "c" + ++s.seq;
   putAt(s, x, w, k, { id, no, owner: x, down: true });
-  p.spent += cost; s.draft = { id, cost, at: i, tall: p.tall }; p.tall = false;
+  p.spent += cost; s.drafts.push({ id, cost, at: i, tall: p.tall }); p.tall = false;
   return true;
 }
 // Uncover one of the buried places on your side: pay its level, and it turns face up with this turn's cards.
 export function dig(s, x, id) {
   const at = locate(s, id);
-  if (!openMove(s, x) || s.draft || !at || at.side !== x || !at.t.buried || at.t.dig) return false;
+  if (!openMove(s, x) || !roomFor(s, x) || !at || at.side !== x || !at.t.buried || at.t.dig) return false;
   const cost = costOf(s, x, at.t.no); if (cost > levelsLeft(s, x)) return false;
-  at.t.dig = true; s.P[x].spent += cost; s.draft = { id, cost, dig: true, tall: s.P[x].tall }; s.P[x].tall = false;
+  at.t.dig = true; s.P[x].spent += cost; s.drafts.push({ id, cost, dig: true, tall: s.P[x].tall }); s.P[x].tall = false;
   return true;
 }
-// Take back the card you just put down, before you press Play.
-export function takeBack(s, x) {
-  if (!openMove(s, x) || !s.draft) return false;
-  const d = s.draft, at = locate(s, d.id), p = s.P[x];
+// Undo a card you've put down but not locked in: the one named, or the last.
+export function takeBack(s, x, id = null) {
+  if (!openMove(s, x) || !s.drafts.length) return false;
+  const i = id ? s.drafts.findIndex((q) => q.id === id) : s.drafts.length - 1; if (i < 0) return false;
+  const d = s.drafts[i], at = locate(s, d.id), p = s.P[x];
   if (d.dig) delete at.t.dig; else { p.worlds[at.w][at.k] = null; p.binder.splice(d.at, 0, at.t.no); tidy(s, x); }
-  p.spent -= d.cost; p.tall = d.tall; s.draft = null;
+  p.spent -= d.cost; if (d.tall) p.tall = true; s.drafts.splice(i, 1);
   return true;
 }
-// Play what you put down, or pass if you put nothing down. Two passes in a row end the turn.
+// Lock in what you've put down and hand over the move, or pass if you've put nothing down. A pass ends the turn, unless
+// it's the turn's first move: then the other player still gets theirs.
 export function commit(s, x) {
   if (!openMove(s, x)) return false;
-  if (s.draft) {
-    s.queue.push(s.draft.id); s.streak = 0; s.last = { x, t: s.draft.dig ? "dig" : "play" };
-    say(s, s.draft.dig ? `${s.P[x].name} started uncovering ${card(locate(s, s.draft.id).t.no).n}.` : `${s.P[x].name} placed a card face down.`);
-    s.draft = null; s.beat++;
-  } else { s.streak++; s.last = { x, t: "pass" }; say(s, `${s.P[x].name} passed.`); s.beat++; }
-  if (s.streak >= 2 || s.hush === x) return endPlays(s);
+  const n = s.drafts.length, digs = s.drafts.filter((d) => d.dig), put = n - digs.length, acted = n || s.said, first = !s.moved;
+  for (const d of digs) say(s, `${s.P[x].name} started uncovering ${card(locate(s, d.id).t.no).n}.`);
+  if (put) say(s, `${s.P[x].name} placed ${put === 1 ? "a card" : `${put} cards`} face down.`);
+  if (!acted) say(s, `${s.P[x].name} passed.`);
+  s.queue.push(...s.drafts.map((d) => d.id)); s.last = n ? { x, t: put ? "play" : "dig", n: put || n } : s.said ? { ...s.last } : { x, t: "pass" };
+  s.drafts = []; s.said = 0; s.moved = true; s.beat++;
+  if ((!acted && !first) || s.hush === x) return endPlays(s);
   s.toMove = otherOf(x);
   return true;
 }
@@ -149,13 +161,13 @@ export function wasted(s, x, no) {
   if (say === "hush" && s.hush !== undefined && s.hush !== null) return "This turn is already ending.";
   return null;
 }
-// Say a meta card: face up, at once.
+// Say a meta card: face up, at once. It's still your move afterwards.
 export function speak(s, x, no) {
   const p = s.P[x], i = p.binder.indexOf(no), c = card(no), o = otherOf(x);
-  if (!openMove(s, x) || s.draft || i < 0 || c.kind !== "meta" || c.lv > levelsLeft(s, x)) return false;
+  if (!openMove(s, x) || !roomFor(s, x) || i < 0 || c.kind !== "meta" || c.lv > levelsLeft(s, x)) return false;
   if (wasted(s, x, no)) return false;
   p.binder.splice(i, 1); p.voidPile.push(no); p.spent += c.lv; if (!p.played.includes(no)) p.played.push(no);
-  s.streak = 0; s.last = { x, t: "say", no };
+  s.said++; s.last = { x, t: "say", no };
   say(s, `${p.name} said ${c.n}: ${c.t}`); note(s, { x, no, verb: "say" });
   switch (c.fx.say) {
     case "look": p.look = s.P[o].binder.filter(Boolean); break; // their book as it is now: what they place afterwards stays hidden
@@ -172,17 +184,16 @@ export function speak(s, x, no) {
     case "rematch": startOver(s); return true;
   }
   if (s.hush === x) return endPlays(s);
-  s.toMove = o;
   return true;
 }
 function startOver(s) {
   for (const side of [0, 1]) for (const w of s.P[side].worlds) for (const t of w) if (t) { s.P[t.owner].binder.push(t.no); }
   for (const p of s.P) Object.assign(p, { worlds: [emptyWorld()], spent: 0, bonus: 0, nextBonus: 0, tall: false, look: false, eaves: false });
-  Object.assign(s, { turn: 1, turns: TURNS, queue: [], draft: null, streak: 0, call: false, hush: null, phase: "play", toMove: s.lead0 });
+  Object.assign(s, { turn: 1, turns: TURNS, queue: [], drafts: [], said: 0, moved: false, call: false, hush: null, phase: "play", toMove: s.lead0 });
   s.lead = s.toMove;
   say(s, `Round ${s.round} starts over. ${s.P[s.lead].name} goes first.`);
 }
-function endPlays(s) { s.phase = "reveal"; s.streak = 0; return true; }
+function endPlays(s) { s.phase = "reveal"; s.said = 0; s.note = null; return true; }
 
 // ---- the end of a turn: cards flip one at a time, in the order they were played ----
 // Each call does one visible thing. The table calls it on a timer; tests and simulations call it in a loop.
@@ -207,7 +218,7 @@ function startEffect(s) {
     return;
   }
   s.ask = { x, no, src: id, op: f.op, max: f.max ?? null, own: !!f.own, left: f.count || 1, self: f.self || null, pick: null };
-  if (!options(s).length) { s.ask = null; return; }
+  if (!options(s).length) { s.ask = null; note(s, { x, no, verb: "none", op: f.op }); return; }
   s.phase = "choose";
 }
 const VERB = { destroy: "destroy", wash: "wash", bury: "bury", move: "move", cross: "move", swap: "move", washWorld: "wash" };
@@ -273,7 +284,7 @@ function again(s) { const a = s.ask; a.left--; if (a.left > 0 && options(s).leng
 function doneAsking(s, did) {
   const a = s.ask; s.ask = null;
   if (a.self && did) { const at = locate(s, a.src); if (at) hit(s, a.self, at.t.id, { x: a.x, no: a.no }, true); }
-  if (a.meta && s.hush === a.x) endPlays(s); else if (a.meta) { s.phase = "play"; s.toMove = otherOf(a.x); } else s.phase = "reveal";
+  if (a.meta && s.hush === a.x) endPlays(s); else if (a.meta) s.phase = "play"; else s.phase = "reveal";
   return true;
 }
 function hit(s, verb, id, by) {
@@ -292,7 +303,7 @@ function endTurn(s) {
   const flood = [0, 1].filter((x) => s.P[x].worlds.some((w) => w.some((t) => t && !t.down && card(t.no).fx.win && countEl(s, x, card(t.no).fx.win.el) >= card(t.no).fx.win.n)));
   if (flood.length === 1) return endRound(s, flood[0]);
   if (s.turn >= s.turns || s.call) return endRound(s);
-  s.turn++; s.lead = otherOf(s.lead); s.toMove = s.lead; s.last = null; s.streak = 0; s.phase = "play";
+  s.turn++; s.lead = otherOf(s.lead); s.toMove = s.lead; s.last = null; s.said = 0; s.moved = false; s.phase = "play";
   for (const p of s.P) { p.spent = 0; p.bonus = p.nextBonus; p.nextBonus = 0; }
   say(s, `Turn ${s.turn}. ${s.P[s.lead].name} goes first.`); s.beat++;
 }
@@ -327,7 +338,7 @@ export function nextRound(s) {
     s.P[side].worlds = kept.length ? kept : [emptyWorld()];
     Object.assign(s.P[side], { spent: 0, bonus: 0, nextBonus: 0, tall: false, look: false, eaves: false });
   }
-  s.round++; s.turn = 1; s.turns = TURNS; s.call = false; s.lead = otherOf(s.lead); s.lead0 = s.lead; s.toMove = s.lead; s.queue = []; s.last = null; s.streak = 0; s.phase = "play";
+  s.round++; s.turn = 1; s.turns = TURNS; s.call = false; s.lead = otherOf(s.lead); s.lead0 = s.lead; s.toMove = s.lead; s.queue = []; s.last = null; s.said = 0; s.moved = false; s.phase = "play";
   say(s, `Round ${s.round}, turn 1. ${s.P[s.lead].name} goes first.`); s.beat++;
   return true;
 }
@@ -336,7 +347,7 @@ export function concede(s, x) {
   say(s, `${s.P[x].name} conceded.`);
   // a card still face down was never played, so it goes back to its owner's binder
   for (const side of [0, 1]) for (const w of s.P[side].worlds) w.forEach((t, k) => { if (t && t.down && !t.buried) { s.P[t.owner].binder.push(t.no); w[k] = null; } });
-  s.queue = []; s.draft = null; s.fx = null; s.ask = null;
+  s.queue = []; s.drafts = []; s.fx = null; s.ask = null;
   finish(s, otherOf(x)); s.over.conceded = true; return true;
 }
 function finish(s, winner) {
@@ -360,7 +371,7 @@ export function apply(s, x, a) {
   switch (a.t) {
     case "place": return place(s, x, a.no, a.w, a.k);
     case "dig": return dig(s, x, a.id);
-    case "back": return takeBack(s, x);
+    case "back": return takeBack(s, x, a.id ?? null);
     case "commit": return commit(s, x);
     case "say": return speak(s, x, a.no);
     case "choose": return choose(s, x, a.o ?? null);
@@ -371,14 +382,14 @@ export function apply(s, x, a) {
   }
 }
 // What one player may see. The other binder is a count unless they've looked; the other player's face-down cards have no
-// name unless they've eavesdropped; a card the other player hasn't pressed Play on yet isn't there at all.
+// name unless they've eavesdropped; cards the other player hasn't locked in yet aren't there at all.
 export function viewFor(s, x) {
   const v = clone(s), o = otherOf(x), me = v.P[x], them = v.P[o];
   const peek = me.look; them.seen = peek || null; them.binder = them.binder.map(() => 0); for (const p of v.P) p.look = !!p.look;
-  if (v.draft && v.toMove === o) {
-    const at = locate(v, v.draft.id);
-    if (v.draft.dig) delete at.t.dig; else { them.worlds[at.w][at.k] = null; tidy(v, o); them.binder.push(0); }
-    them.spent -= v.draft.cost; them.tall = v.draft.tall; v.draft = null;
+  if (v.toMove === o) for (const d of v.drafts.splice(0)) {
+    const at = locate(v, d.id); if (!at) continue;
+    if (d.dig) delete at.t.dig; else { them.worlds[at.w][at.k] = null; tidy(v, o); them.binder.push(0); }
+    them.spent -= d.cost; if (d.tall) them.tall = true;
   }
   for (const p of v.P) for (const w of p.worlds) for (const t of w) if (t && t.down && !t.buried && t.owner === o && !me.eaves) t.no = 0;
   them.book = [];

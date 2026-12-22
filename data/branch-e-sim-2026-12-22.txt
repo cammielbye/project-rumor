@@ -1,0 +1,27 @@
+
+EARLY  400 contests, 1095 rounds
+  whoever went first in round 1 won 51%; contests drawn 9%; went to round 3 74%
+  world points a side per round: 0 32%, 1 55%, 2 13%, 3+ 0%
+  rounds settled by the fewer-places tie-break 31%, drawn 13%; the last turn changed who was ahead in 28%
+  places played a side per round 5.0; cards left in a binder at the end 2.2; Archipelago wins 0
+  per contest: destroyed 0.45, washed 0.14, buried 0.10, moved 0.14, brought back 0.14, said 0.74
+  best: Raise L1 71% (45), Hush L1 70% (27), Wilderness L2 61% (67), Cloud Forest L2 61% (79), Savanna L2 59% (79), Marsh L2 59% (73), Echo L1 59% (85), Spring L2 58% (97), Sea Cliff L2 57% (70), Canyon L2 57% (88), Tide Pool L1 57% (465), Fumarole L2 56% (85), Sea Stack L2 55% (60), Flint L2 54% (65)
+  worst: Mud Pots L2 48% (81), Ridge L1 47% (429), Hill L1 47% (415), Shoal L1 47% (407), Eyrie L2 47% (86), Cinder Cone L2 46% (78), Pass L2 46% (74), Ashfield L1 46% (414), Mangrove L2 45% (71), Cavern L2 42% (88), Ice Floe L2 42% (79), Lava Field L2 42% (91), Delta L2 41% (64), Mirage L2 38% (48)
+
+MID  400 contests, 1029 rounds
+  whoever went first in round 1 won 54%; contests drawn 4%; went to round 3 57%
+  world points a side per round: 0 32%, 1 44%, 2 22%, 3+ 2%
+  rounds settled by the fewer-places tie-break 31%, drawn 9%; the last turn changed who was ahead in 50%
+  places played a side per round 6.3; cards left in a binder at the end 5.4; Archipelago wins 0
+  per contest: destroyed 0.61, washed 0.50, buried 0.52, moved 0.58, brought back 0.18, said 1.88
+  best: High Desert L3 71% (99), Hush L1 62% (63), Desert L3 61% (109), Tidal Flat L3 61% (120), Boiling Lake L3 58% (72), Old Growth L3 58% (69), Fen L3 57% (117), Spring L2 57% (169), Echo L1 57% (182), Raise L1 56% (78), Mud Pots L2 56% (107), Scrubland L2 56% (117), Ice Sheet L0 55% (298), Steam Vent L2 55% (126)
+  worst: Bedrock L2 45% (85), Savanna L2 45% (168), Marsh L2 45% (110), Hanging Valley L3 44% (133), Sand Sea L3 44% (87), Mangrove L2 44% (147), Ridge L1 43% (231), Wilderness L2 43% (123), Dune L1 41% (229), Smoking Hills L3 41% (68), Stone Field L1 41% (225), Waterfall L3 40% (99), Mountain Range L3 38% (47), Twin Peaks L3 24% (25)
+
+LATE  400 contests, 925 rounds
+  whoever went first in round 1 won 48%; contests drawn 5%; went to round 3 45%
+  world points a side per round: 0 30%, 1 43%, 2 25%, 3+ 2%
+  rounds settled by the fewer-places tie-break 30%, drawn 9%; the last turn changed who was ahead in 58%
+  places played a side per round 6.5; cards left in a binder at the end 11.1; Archipelago wins 0
+  per contest: destroyed 0.55, washed 0.64, buried 0.60, moved 0.95, brought back 0.22, said 2.83
+  best: Trade Winds L5 73% (123), Ocean L5 62% (78), Core L5 61% (76), Desert L3 60% (148), Pass L2 59% (93), Pangaea L5 59% (29), High Desert L3 57% (116), Fen L3 57% (141), Hanging Valley L3 56% (168), Cinder Field L4 56% (18), Origin L5 56% (27), Steam Vent L2 55% (100), Bluff L1 55% (113), Marsh L2 55% (93)
+  worst: Spire L1 42% (149), Mud Pots L2 42% (106), Canyon L2 41% (147), Peak L4 41% (22), Stone Field L1 41% (142), Ashfield L1 40% (144), Misty Fjord L3 40% (25), Boiling Lake L3 39% (49), Smoking Hills L3 39% (44), Bedrock L2 39% (57), Lava Coast L3 38% (37), All In L4 38% (85), Lava Lake L3 35% (20), Call It L4 32% (37)

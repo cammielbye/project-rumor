@@ -30,7 +30,7 @@ export function closeUp(no, actions = "", extra = "") {
 
 export const RULES = `<h2>How a contest goes</h2>
   <h3>Winning</h3><p>Fill a world so it shows exactly four pips: four of one element, or one of each. That world is balanced, and it's worth a world point. One pip too many and it's worth nothing. Most world points after turn 5 wins the round. If it's tied, fewer places on the table wins. Best of three rounds, unless you've agreed on one.</p>
-  <h3>A turn</h3><p>On turn 3 you have three levels to spend: one level 3 card, three level 1s, and so on. The stones under a card's name are its level. Players alternate, one card at a time, face down. Pass whenever you like; if the other player then plays, you can come back in. When you both pass, everything turns face up in the order it was played, and each place does what it says.</p>
+  <h3>A turn</h3><p>On turn 3 you have three levels to spend: one level 3 card, three level 1s, and so on. The stones under a card's name are its level. On your move, put down as many cards as you like, face down, then lock them in. Now it’s the other player’s move. If they play something, you can go again with any levels you have left. If they play nothing, the turn ends. Then everything turns face up in the order it was played, and each place does what it says.</p>
   <h3>What the elements do</h3><ul><li><b>Fire destroys.</b> The place goes to its owner's void.</li><li><b>Water washes.</b> The place goes back to its owner's book, to be played again.</li><li><b>Earth buries.</b> The place turns face down where it is and stops counting. Whoever’s side it’s on can pay its level to uncover it, and it acts again. Or it waits, and turns back up when the next round starts. Earth also holds: some places can't be destroyed, or washed.</li><li><b>Air moves.</b></li></ul><p>A place can't be touched on the turn it turns face up. You never have to use an effect.</p>
   <h3>Meta cards</h3><p>Cards with no symbols. You say these instead of placing them. They happen at once, cost their level, and bend the game rather than the places.</p>
   <h3>Your book</h3><p>Fifteen to twenty-four cards, one of each, and no drawing: everything in it is yours to play from the start. The same book has to last every round. What you played goes to your void when the round ends.</p>
@@ -41,7 +41,7 @@ export class Table { // ask() opens the concede question from the pause menu
   constructor(root, hooks) { // hooks: act(a), menu(), speed(), names: [you, them], portrait, tip(view, x), quiet
     this.root = root; this.h = hooks; this.s = null; this.x = 0;
     this.ui = { sel: null, view: null, screen: "table", modal: null, tip: null, seen: new Set() }; this.rects = new Map(); this.beat = 0;
-    root.innerHTML = `<div class="tbl" data-screen="table"><header class="thead"></header><section class="board" aria-label="Table"><div class="side them"></div><div class="mid"></div><div class="side me"></div></section><aside class="shelf" aria-label="Your book"></aside><div class="peek" hidden></div><div class="modal" hidden></div><div class="live" aria-live="polite"></div></div>`;
+    root.innerHTML = `<div class="tbl" data-screen="table"><header class="thead"></header><section class="board" aria-label="Table"><div class="side them"></div><div class="mid"></div><div class="side me"></div></section><aside class="shelf" aria-label="Your book"></aside><div class="peek" hidden></div><div class="show" hidden aria-hidden="true"></div><div class="modal" hidden></div><div class="live" aria-live="polite"></div></div>`;
     this.el = (q) => root.querySelector(q);
     this.click = (e) => this.onClick(e); this.over = (e) => this.onOver(e); this.key = (e) => this.onKey(e); this.size = () => { this.fit(); }; this.down = (e) => this.onDown(e);
     root.addEventListener("click", this.click); root.addEventListener("mouseover", this.over); root.addEventListener("pointerdown", this.down); addEventListener("keydown", this.key); addEventListener("resize", this.size);
@@ -55,7 +55,7 @@ export class Table { // ask() opens the concede question from the pause menu
   // ---- drawing ----
   update(view, x) {
     const was = this.s; this.s = view; this.x = x; if (view.P[1 - x].seen && !(was && was.P[1 - x].seen)) this.ui.modal = "their"; // Look opens their book
-    if (this.ui.sel !== null && (!this.myMove() || !view.P[x].binder.includes(this.ui.sel) || view.draft)) this.ui.sel = null;
+    if (this.ui.sel !== null && (!this.myMove() || !view.P[x].binder.includes(this.ui.sel) || !R.roomFor(view, x))) this.ui.sel = null;
     if (!this.myMove() && !this.asked() && this.ui.screen === "book" && phone() && was && was.toMove !== view.toMove) { /* reading your book while they think is fine */ }
     if (this.asked() && this.s.ask.op !== "retrieve") { this.ui.screen = "table"; this.ui.view = null; }
     if (this.h.tip) { const t = this.h.tip(view, x); this.ui.tip = t && !this.ui.seen.has(t.key) ? t : null; }
@@ -66,7 +66,21 @@ export class Table { // ask() opens the concede question from the pause menu
     const old = this.measure(); const T = this.el(".tbl"); T.dataset.screen = phone() ? this.ui.screen : "both";
     const opts = this.asked() ? R.options(s) : []; this.opts = opts;
     this.el(".thead").innerHTML = this.headHTML(); this.el(".side.them").innerHTML = this.sideHTML(this.them); this.el(".side.me").innerHTML = this.sideHTML(this.x);
-    this.el(".mid").innerHTML = this.midHTML(); this.el(".shelf").innerHTML = this.shelfHTML(); this.modal(); this.fit(); this.animate(old, was); this.el(".peek").hidden = true;
+    this.el(".mid").innerHTML = this.midHTML(); this.el(".shelf").innerHTML = this.shelfHTML(); this.modal(); this.fit(); this.show(); this.animate(old, was); this.el(".peek").hidden = true;
+  }
+  // The whole card, large, while its effect happens (Cam, Dec 22: "when a card flips and its ability is activated, it shows
+  // the full size card on the screen while its effect is taking place"). On a PC it sits over the book, so the table
+  // stays clear. A phone has no such room: it's up before the effect, then steps aside so you can see or choose.
+  show() {
+    const s = this.s, n = s.note, e = this.el(".show"), me = this.x; let no = null, big = true;
+    if (s.phase === "choose") { no = s.ask.no; big = s.ask.x !== me; }
+    else if (s.phase === "reveal" && n && n.verb === "flip") no = s.fx ? n.no : null;
+    else if (s.phase === "reveal" && n) { no = n.no; big = n.verb === "none"; }
+    else if (s.phase === "play" && n && n.verb === "say" && n.x !== me && s.last && s.last.t === "say" && this.said !== n.beat) no = n.no;
+    clearTimeout(this.showing); if (s.over || this.h.speed() === 0) no = null;
+    if (no === null) { e.hidden = true; e.dataset.no = ""; return; }
+    e.classList.toggle("aside", !big); e.hidden = false; if (e.dataset.no !== String(no)) { e.dataset.no = no; e.innerHTML = `<div class="big">${face(no)}</div>`; }
+    if (s.phase === "play") this.showing = setTimeout(() => { this.said = n.beat; e.hidden = true; e.dataset.no = ""; }, 2200 * this.h.speed());
   }
   headHTML() {
     const s = this.s, best = s.best, dots = (x) => Array.from({ length: Math.ceil(best / 2) }, (_, i) => `<i class="${i < s.wins[x] ? "on" : ""}"></i>`).join("");
@@ -82,7 +96,7 @@ export class Table { // ask() opens the concede question from the pause menu
       <span class="cnt">${shown ? `<button class="link" data-act="peekbinder">book ${p.binder.length}</button>` : `book ${p.binder.length}`} · <button class="link" data-act="void" data-x="${x}">void ${p.voidPile.length}</button></span></div>`;
   }
   sideHTML(x) {
-    const s = this.s, ws = s.P[x].worlds, mine = x === this.x, holding = mine && this.ui.sel !== null && this.myMove() && !s.draft;
+    const s = this.s, ws = s.P[x].worlds, mine = x === this.x, holding = mine && this.ui.sel !== null && this.myMove();
     const spotOpt = (w, k) => this.opts.some((o) => o.w === w && o.k === k && o.side === x), cardOpt = (id) => this.opts.some((o) => o.id === id), worldOpt = (w) => this.opts.some((o) => o.side === x && o.w === w && o.k === undefined);
     const newOpt = spotOpt(ws.length, 0), ghost = ws.length < R.WORLDS && (newOpt || (mine && !s.over && s.phase !== "between" && (holding || !phone())) );
     const spot = (w, k) => { const t = holding || spotOpt(w, k); return `<button class="spot ${t ? "open" : ""}" data-act="spot" data-x="${x}" data-w="${w}" data-k="${k}" ${t ? "" : "tabindex=-1"} aria-label="empty spot${w === ws.length ? " in a new world" : ""}"></button>`; };
@@ -96,7 +110,7 @@ export class Table { // ask() opens the concede question from the pause menu
     return mine ? worlds + this.infoHTML(x) : this.infoHTML(x) + worlds;
   }
   cardHTML(t, x, opt) {
-    const s = this.s, known = !!t.no, draft = s.draft && s.draft.id === t.id, foreign = t.owner !== x, picked = s.ask && s.ask.pick === t.id;
+    const s = this.s, known = !!t.no, draft = s.drafts.some((d) => d.id === t.id), foreign = t.owner !== x, picked = s.ask && s.ask.pick === t.id;
     const nm = known ? card(t.no).n : "a face-down card";
     const inner = t.buried ? `<img class="under" src="img/back.png" alt=""><span class="tag">${t.dig ? "uncovering" : "buried"} · ${esc(nm)}</span>` : t.down ? (known ? face(t.no, true) + '<span class="tag">face down</span>' : back()) : face(t.no, true);
     return `<button class="tc ${t.down ? "down" : ""} ${t.buried ? "buried" : ""} ${opt ? "opt" : ""} ${picked ? "picked" : ""} ${draft ? "draft" : ""} ${foreign ? "foreign" : ""}" data-act="card" data-id="${t.id}" ${known ? `data-no="${t.no}"` : ""} aria-label="${esc(nm)}${t.buried ? ", buried" : t.down ? ", face down" : ""}">${inner}</button>`;
@@ -108,7 +122,7 @@ export class Table { // ask() opens the concede question from the pause menu
   // What the last beat was, in a sentence.
   noteText(n) {
     if (!n) return ""; const c = card(n.no), who = this.name(n.x), hits = (n.hits || []).map((h) => esc(card(h).n)).join(" and "), nm = `<b>${esc(c.n)}</b>`, itself = n.hits && n.hits[0] === n.no;
-    return { flip: `${esc(who)}: ${nm}${c.t ? `<small>${esc(c.t)}</small>` : ""}`, destroy: itself ? `${nm} burns itself out.` : `${nm} destroys <b>${hits}</b>.`, wash: itself ? `${nm} goes back to the book.` : `${nm} washes <b>${hits}</b> back.`, bury: `${nm} buries <b>${hits}</b>.`, move: `${nm} moves <b>${hits}</b>.`, retrieve: `${nm} brings back <b>${hits}</b>.`, say: `${esc(who)}: ${nm}<small>${esc(c.t)}</small>` }[n.verb] || "";
+    return { flip: `${esc(who)}: ${nm}${c.t ? `<small>${esc(c.t)}</small>` : ""}`, destroy: itself ? `${nm} burns itself out.` : `${nm} destroys <b>${hits}</b>.`, wash: itself ? `${nm} goes back to the book.` : `${nm} washes <b>${hits}</b> back.`, bury: `${nm} buries <b>${hits}</b>.`, move: `${nm} moves <b>${hits}</b>.`, retrieve: `${nm} brings back <b>${hits}</b>.`, none: `${nm} finds nothing to ${{ destroy: "destroy", destroyAll: "destroy", wash: "wash back", washWorld: "wash back", bury: "bury", retrieve: "bring back" }[n.op] || "move"}.`, say: `${esc(who)}: ${nm}<small>${esc(c.t)}</small>` }[n.verb] || "";
   }
   sayWhat() {
     const s = this.s, me = this.x, them = this.name(this.them), book = `<button data-act="book" class="phone-only">Book</button>`;
@@ -126,17 +140,20 @@ export class Table { // ask() opens the concede question from the pause menu
       const ask = a.op === "swap" && a.pick ? `Swap <b>${esc(card(R.locate(s, a.pick).t.no).n)}</b> with which?` : `<b>${esc(c.n)}</b><small>${esc(c.t)}${a.left > 1 ? " Choose the first." : ""}</small>`;
       return [ask, `<button data-act="skip">Leave it</button>`];
     }
-    const last = s.last && s.last.x !== me ? (s.last.t === "pass" ? `${esc(them)} passed.` : s.last.t === "say" ? this.noteText(s.note) : s.last.t === "dig" ? `${esc(them)} is uncovering a place.` : `${esc(them)} placed a card.`) : "";
+    const last = s.last && s.last.x !== me ? (s.last.t === "pass" ? `${esc(them)} passed.` : s.last.t === "say" ? this.noteText(s.note) : s.last.t === "dig" ? `${esc(them)} is uncovering a place.` : `${esc(them)} placed ${s.last.n > 1 ? `${s.last.n} cards` : "a card"}.`) : "";
     if (s.toMove !== me) return [s.last && s.last.x === me && s.last.t === "say" ? `${this.noteText(s.note)}` : `${this.h.waiting || `${esc(them)} is thinking…`}`, book];
-    if (s.draft) { const at = R.locate(s, s.draft.id), n = card(at.t.no).n; return [s.draft.dig ? `Uncover <b>${esc(n)}</b> for ${s.draft.cost}?` : `<b>${esc(n)}</b> is down.`, `<button data-act="commit" class="go">Play</button><button data-act="back">Undo</button>`]; }
     if (this.ui.sel !== null) return [`<b>${esc(card(this.ui.sel).n)}</b><small>Choose a spot.</small>`, `<button data-act="unsel">Put it back</button>`];
-    const left = R.levelsLeft(s, me), ends = s.last && s.last.x !== me && s.last.t === "pass", tall = s.P[me].tall ? " Your next place costs one level at most." : "";
-    return [`${last ? last + " " : ""}${last.includes("<small>") ? "" : `<small>${left ? `Your move, ${left} level${left === 1 ? "" : "s"} left.` : "Your move. No levels left."}${tall}</small>`}`, `<button data-act="book" class="phone-only go">Book</button><button data-act="commit" class="${phone() ? "" : "go"}">${ends ? "End the turn" : "Pass"}</button>`];
+    if (s.drafts.length) {
+      const n = s.drafts.length, left = R.levelsLeft(s, me), nm = (d) => `<b>${esc(card(R.locate(s, d.id).t.no).n)}</b>`, d0 = s.drafts[0], more = R.roomFor(s, me) && s.P[me].binder.some((no) => this.playable(no));
+      return [`${n === 1 ? (d0.dig ? `Uncovering ${nm(d0)}.` : `${nm(d0)} is down.`) : `<b>${n} cards</b> down.`}<small>${left > 0 && more ? `${left} level${left === 1 ? "" : "s"} left. Put down more, or lock in.` : "Tap a card on the table to pick it back up."}</small>`, `${more ? '<button data-act="book" class="phone-only">Book</button>' : ""}<button data-act="back">Undo</button><button data-act="commit" class="go">Lock in${n > 1 ? ` ${n}` : ""}</button>`];
+    }
+    const left = R.levelsLeft(s, me), ends = s.moved, tall = s.P[me].tall ? " Your next place costs one level at most." : "";
+    return [`${last ? last + " " : ""}${last.includes("<small>") ? "" : `<small>${left ? `Your move, ${left} level${left === 1 ? "" : "s"} left.` : "Your move. No levels left."}${tall}</small>`}`, `<button data-act="book" class="phone-only go">Book</button><button data-act="commit" class="${phone() ? "" : "go"}">${s.said ? "Done" : ends ? "End the turn" : "Pass"}</button>`];
   }
   beatTurn() { return 0; }
-  playable(no) { const s = this.s; if (!this.myMove() || s.draft) return false; const c = card(no); return R.costOf(s, this.x, no) <= R.levelsLeft(s, this.x) && !(c.kind === "meta" && R.wasted(s, this.x, no)); }
+  playable(no) { const s = this.s; if (!this.myMove() || !R.roomFor(s, this.x)) return false; const c = card(no); return R.costOf(s, this.x, no) <= R.levelsLeft(s, this.x) && !(c.kind === "meta" && R.wasted(s, this.x, no)); }
   shelfHTML() {
-    const s = this.s, p = s.P[this.x], order = p.book && p.book.length ? p.book : p.binder, mine = this.myMove() && !s.draft, left = R.levelsLeft(s, this.x);
+    const s = this.s, p = s.P[this.x], order = p.book && p.book.length ? p.book : p.binder, mine = this.myMove() && R.roomFor(s, this.x), left = R.levelsLeft(s, this.x);
     const why = s.over ? "" : mine ? (left > 0 ? `${left} level${left === 1 ? "" : "s"} to spend this turn. Bright cards fit.` : "No levels left this turn.") : this.asked() ? "Choose on the table first." : "Have a look while you wait.";
     return `<div class="shead"><button data-act="table" class="phone-only">Back to the table</button><h2>Your book</h2><span>${p.binder.length} left</span></div><p class="hint">${why}</p>${bookPages(order, { has: (no) => p.binder.includes(no), cls: (no) => (this.ui.sel === no ? "sel" : "") + (mine && !this.playable(no) ? " dim" : "") + (this.playable(no) ? " can" : "") })}`;
   }
@@ -145,8 +162,8 @@ export class Table { // ask() opens the concede question from the pause menu
     if (u.view !== null) {
       const no = u.view.no, c = card(no), inBook = u.view.from === "book" && s.P[this.x].binder.includes(no), t = u.view.id ? R.locate(s, u.view.id) : null; let a = "", x = "";
       if (inBook && this.playable(no)) a = c.kind === "meta" ? `<button data-act="say" data-no="${no}" class="go">Say it</button>` : `<button data-act="hold" data-no="${no}" class="go">Put it down</button>`;
-      else if (inBook && !s.over) { const cost = R.costOf(s, this.x, no), left = R.levelsLeft(s, this.x); x = `<p class="why">${!this.myMove() ? "It isn’t your move." : s.draft ? "Play the card you’ve put down first, or undo it." : cost > left ? `Needs ${cost} level${cost === 1 ? "" : "s"}. You have ${Math.max(0, left)} left this turn.` : R.wasted(s, this.x, no) || ""}</p>`; }
-      if (t && t.t.buried && t.side === this.x && !t.t.dig) { const cost = R.costOf(s, this.x, no); if (this.myMove() && !s.draft && cost <= R.levelsLeft(s, this.x)) a = `<button data-act="dig" data-id="${t.t.id}" class="go">Uncover it, ${cost} level${cost === 1 ? "" : "s"}</button>`; else x = `<p class="why">Buried. You can uncover it for ${cost} level${cost === 1 ? "" : "s"} on your move, or it turns back up by itself when the next round starts.</p>`; }
+      else if (inBook && !s.over) { const cost = R.costOf(s, this.x, no), left = R.levelsLeft(s, this.x); x = `<p class="why">${!this.myMove() ? "It isn’t your move." : !R.roomFor(s, this.x) ? "They said Hush, so you get one more card. Lock it in, or undo it." : cost > left ? `Needs ${cost} level${cost === 1 ? "" : "s"}. You have ${Math.max(0, left)} left this turn.` : R.wasted(s, this.x, no) || ""}</p>`; }
+      if (t && t.t.buried && t.side === this.x && !t.t.dig) { const cost = R.costOf(s, this.x, no); if (this.myMove() && R.roomFor(s, this.x) && cost <= R.levelsLeft(s, this.x)) a = `<button data-act="dig" data-id="${t.t.id}" class="go">Uncover it, ${cost} level${cost === 1 ? "" : "s"}</button>`; else x = `<p class="why">Buried. You can uncover it for ${cost} level${cost === 1 ? "" : "s"} on your move, or it turns back up by itself when the next round starts.</p>`; }
       h = closeUp(no, a + '<button data-act="shut">Close</button>', x);
     } else if (this.asked() && s.ask.op === "retrieve") { wide = true; h = `<h2>${esc(card(s.ask.no).n)}</h2><p>Choose a place from your void. It goes back in your book.</p><div class="grid">${this.opts.map((o) => `<button class="pocket full" data-act="bring" data-no="${o.no}" aria-label="${esc(label(o.no))}">${face(o.no, true)}</button>`).join("")}</div><div class="btns"><button data-act="skip">Leave it</button></div>`; }
     else if (u.modal === "rules") h = `<div class="text">${RULES}</div><div class="btns"><button data-act="shut" class="go">Close</button></div>`;
@@ -179,10 +196,10 @@ export class Table { // ask() opens the concede question from the pause menu
     const verb = s.note && (!was.note || was.note.beat !== s.note.beat) ? s.note.verb : null, now = new Set(), still = sp === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches, d = (ms) => ms * (sp || 1);
     const before = new Map(); for (const p of was.P) for (const w of p.worlds) for (const t of w) if (t) before.set(t.id, t);
     const cur = new Map(); for (const p of s.P) for (const w of p.worlds) for (const t of w) if (t) cur.set(t.id, t);
-    let snd = null;
+    let snd = null, late = 0;
     for (const e of this.root.querySelectorAll(".tc")) {
       const id = e.dataset.id, o = old.get(id), t = cur.get(id), b = before.get(id); now.add(id); if (!t) continue;
-      if (!b) { snd = snd || "place"; if (!still) e.animate([{ transform: "translateY(-14px) scale(1.18)", opacity: 0, filter: "drop-shadow(0 18px 12px rgba(0,0,0,.6))" }, { transform: "none", opacity: 1, filter: "drop-shadow(0 0 0 rgba(0,0,0,0))" }], { duration: d(220), easing: "cubic-bezier(.3,1.4,.5,1)" }); continue; }
+      if (!b) { snd = snd || "place"; if (!still) e.animate([{ transform: "translateY(-14px) scale(1.18)", opacity: 0, filter: "drop-shadow(0 18px 12px rgba(0,0,0,.6))" }, { transform: "none", opacity: 1, filter: "drop-shadow(0 0 0 rgba(0,0,0,0))" }], { duration: d(220), delay: d(110) * late++, fill: "backwards", easing: "cubic-bezier(.3,1.4,.5,1)" }); continue; }
       const flippedUp = b.down && !t.down, flippedDown = !b.down && t.down; if (flippedUp) snd = "flip"; if (flippedDown) snd = "bury";
       if (still || !o) continue; const r = e.getBoundingClientRect(); if (!r.width) continue;
       if (flippedUp || flippedDown) { ghost(o, [{ transform: "rotateY(0)" }, { transform: "rotateY(90deg)" }], d(150)); e.animate([{ transform: "rotateY(-90deg) scale(1.08)", opacity: 0 }, { transform: "rotateY(-90deg) scale(1.08)", opacity: 1, offset: 0.4 }, { transform: "none", opacity: 1 }], { duration: d(420), easing: "ease-out" }); }
@@ -210,7 +227,7 @@ export class Table { // ask() opens the concede question from the pause menu
   onOver(e) {
     const p = this.el(".peek"), t = e.target.closest("[data-no]"); if (!t || !t.closest(".tc, .pocket") || phone() || !hoverable() || !this.el(".modal").hidden) { p.hidden = true; return; }
     const no = +t.dataset.no, c = card(no); p.innerHTML = `${face(no)}${c.t ? `<p>${esc(explain(no))}</p>` : ""}`; p.hidden = false;
-    p.classList.toggle("left", !!t.closest(".shelf") ? false : t.getBoundingClientRect().left > innerWidth * 0.36); p.classList.toggle("book", !!t.closest(".shelf"));
+    p.classList.toggle("book", !!t.closest(".shelf"));
   }
   // Drag a card from the book to a spot (mouse). Taps and clicks go through onClick.
   onDown(e) {
@@ -253,7 +270,7 @@ export class Table { // ask() opens the concede question from the pause menu
         if (u.sel !== null && +d.x === this.x && this.myMove()) { const no = u.sel; u.sel = null; return this.act({ t: "place", no, w: +d.w, k: +d.k }); } return;
       case "card": if (m.closest(".world.opt")) return this.act({ t: "choose", o: { side: +m.closest(".world").dataset.x, w: +m.closest(".world").dataset.w } });
         if (this.asked() && this.opts.some((o) => o.id === d.id)) return this.act({ t: "choose", o: { id: d.id } });
-        if (s.draft && s.draft.id === d.id && this.myMove()) return this.act({ t: "back" });
+        if (this.myMove() && s.drafts.some((q) => q.id === d.id)) return this.act({ t: "back", id: d.id });
         if (d.no) { u.view = { no: +d.no, id: d.id }; return this.draw(); } return;
     }
   }

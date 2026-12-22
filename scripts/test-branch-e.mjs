@@ -45,11 +45,23 @@ ok(R.checkBinder(FILL.slice(0, 5)) && R.checkBinder([...FILL, ...FILL]), "binder
   ok(play(s, 0, "Glacier", 0, 0) && s.toMove === 1, "a play hands over the move");
   ok(R.viewFor(s, 1).P[0].worlds[0][0].no === 0 && R.viewFor(s, 0).P[0].worlds[0][0].no === N("Glacier"), "face down is hidden from them only");
   ok(R.viewFor(s, 1).P[0].binder.every((q) => q === 0), "their binder is a count");
-  pass(s); ok(s.phase === "play" && s.toMove === 0, "one pass isn't the end");
-  pass(s); ok(s.phase === "reveal", "two passes are"); run(s);
+  pass(s); ok(s.phase === "reveal", "they played nothing after you, so the turn ends"); run(s);
   ok(s.turn === 2 && s.lead === 1 && !at(s, "Glacier").t.down && !at(s, "Glacier").t.fresh, "flipped, and the first player alternates");
   ok(!R.place(s, 1, N("Hill"), 2, 0) && R.place(s, 1, N("Hill"), 1, 0), "a new world opens next to the last");
   ok(s.P[1].worlds.length === 2 && R.takeBack(s, 1) && s.P[1].worlds.length === 1, "and closes if you take it back");
+}
+{ // locking in several cards (Cam, Dec 22)
+  const s = game("Glacier, Shoal, Marsh, Tide Pool", "Hill, Stone Field, Grove"); s.turn = 4;
+  ok(R.place(s, 0, N("Glacier"), 0, 0) && R.place(s, 0, N("Marsh"), 0, 1) && s.toMove === 0 && s.drafts.length === 2 && R.levelsLeft(s, 0) === 1, "put down two before locking in");
+  { const v = R.viewFor(s, 1); ok(v.P[0].worlds.flat().every((t) => !t) && v.P[0].binder.length === 15 && v.P[0].spent === 0 && !v.drafts.length, "neither is shown to them yet"); }
+  const g = at(s, "Glacier").t.id; ok(!R.takeBack(s, 0, "c999") && R.takeBack(s, 0, g) && at(s, "Marsh") && !at(s, "Glacier") && s.P[0].binder[0] === N("Glacier") && R.levelsLeft(s, 0) === 2, "pick either one back up");
+  R.place(s, 0, N("Glacier"), 0, 0); R.commit(s, 0); ok(s.toMove === 1 && s.queue.length === 2 && !s.drafts.length && s.last.n === 2, "lock in hands over the move");
+  ok(at(s, "Marsh").t.id === s.queue[0], "they flip in the order they went down");
+  play(s, 1, "Hill", 0, 0); ok(s.toMove === 0 && s.phase === "play", "they played, so you can go on"); ok(play(s, 0, "Shoal", 0, 2), "with the level you had left");
+  pass(s); ok(s.phase === "reveal" && s.queue.length === 4, "they add nothing: the turn ends");
+  const t = game("Glacier", "Hill"); t.turn = 3; pass(t); ok(t.phase === "play" && t.toMove === 1, "passing first still gives them their move"); play(t, 1, "Hill", 0, 0); ok(t.toMove === 0 && play(t, 0, "Glacier", 0, 0) && t.toMove === 1, "and you can come back in"); 
+  const u = game("Glacier", "Hill"); pass(u); pass(u); ok(u.phase === "reveal", "both pass: the turn ends");
+  const old = game("Glacier", "Hill"); delete old.drafts; delete old.moved; old.draft = null; old.streak = 1; R.mend(old); ok(old.drafts.length === 0 && old.moved, "a contest saved before Dec 22 still opens");
 }
 { // three worlds at most
   const s = game("Glacier", "Hill"); s.P[0].worlds = [[1, 2, 3].map(() => null).concat(null), Array(4).fill(null), Array(4).fill(null)];
@@ -57,7 +69,7 @@ ok(R.checkBinder(FILL.slice(0, 5)) && R.checkBinder([...FILL, ...FILL]), "binder
 }
 { // flips happen in the order played
   const s = game("Glacier, Shoal", "Hill, Stone Field"); s.turn = 2;
-  play(s, 0, "Glacier", 0, 0); play(s, 1, "Hill", 0, 0); play(s, 0, "Shoal", 0, 1); play(s, 1, "Stone Field", 0, 1); pass(s); pass(s);
+  play(s, 0, "Glacier", 0, 0); play(s, 1, "Hill", 0, 0); play(s, 0, "Shoal", 0, 1); play(s, 1, "Stone Field", 0, 1); pass(s);
   const seen = []; while (s.phase === "reveal" && s.turn === 2) { R.advance(s); if (s.note && s.note.verb === "flip" && seen.at(-1) !== s.note.no) seen.push(s.note.no); }
   ok(seen.join() === list("Glacier, Hill, Shoal, Stone Field").join(), "played order");
 }
@@ -91,7 +103,7 @@ const fxGame = (mine, turn = 5) => { const s = game(mine, "Hill, Glacier, Grove,
   const s = fxGame("Smoking Hills, Geyser Basin"); put(s, 1, "Canyon", 0, 0); put(s, 1, "Grove", 0, 1); put(s, 1, "Mountain Range", 0, 2);
   play(s, 0, "Smoking Hills", 0, 0); pass(s); pass(s); run(s);
   ok(R.options(s).map((o) => R.locate(s, o.id).t.no).join() === String(N("Grove")), "fire: the grove, not the canyon or the range");
-  R.choose(s, 0, null); s.turn = 4; s.phase = "play"; s.toMove = 0; s.P[0].spent = 0; s.streak = 0; s.queue = [];
+  R.choose(s, 0, null); s.turn = 4; s.phase = "play"; s.toMove = 0; s.P[0].spent = 0; s.moved = false; s.queue = [];
   play(s, 0, "Geyser Basin", 1, 0); pass(s); pass(s); run(s);
   const w = R.options(s).map((o) => R.locate(s, o.id).t.no);
   ok(w.includes(N("Canyon")) && !w.includes(N("Grove")) && !w.includes(N("Mountain Range")), "water: the canyon, not the grove");
@@ -157,15 +169,15 @@ const fxGame = (mine, turn = 5) => { const s = game(mine, "Hill, Glacier, Grove,
 // ---- meta cards ----
 const meta = (nm, turn = 4) => { const s = game(nm + ", Ocean, Glacier", "Hill"); s.turn = turn; return s; };
 {
-  let s = meta("Look"); ok(R.speak(s, 0, N("Look")) && s.toMove === 1 && R.viewFor(s, 0).P[1].seen[0] === N("Hill"), "Look"); play(s, 1, "Hill", 0, 0); { const v = R.viewFor(s, 0); ok(v.P[1].seen[0] === N("Hill") && v.P[1].worlds[0][0].no === 0 && v.P[1].binder.every((n) => !n), "what they place after Look stays hidden"); } endTurn(s); ok(!R.viewFor(s, 0).P[1].seen, "only for the turn");
+  let s = meta("Look"); ok(R.speak(s, 0, N("Look")) && s.toMove === 0 && R.viewFor(s, 0).P[1].seen[0] === N("Hill"), "Look"); R.commit(s, 0); ok(s.toMove === 1 && s.phase === "play", "saying something isn't a pass"); play(s, 1, "Hill", 0, 0); { const v = R.viewFor(s, 0); ok(v.P[1].seen[0] === N("Hill") && v.P[1].worlds[0][0].no === 0 && v.P[1].binder.every((n) => !n), "what they place after Look stays hidden"); } endTurn(s); ok(!R.viewFor(s, 0).P[1].seen, "only for the turn");
   s = meta("Eavesdrop"); pass(s); play(s, 1, "Hill", 0, 0); R.speak(s, 0, N("Eavesdrop")); ok(R.viewFor(s, 0).P[1].worlds[0][0].no === N("Hill"), "Eavesdrop");
-  s = meta("Hush"); R.speak(s, 0, N("Hush")); ok(s.phase === "play" && s.toMove === 1, "Hush: they get one more card"); R.commit(s, 1); ok(s.phase === "reveal", "then the turn ends");
-  s = game("Hush, Glacier", "Echo, Hill"); s.turn = 4; s.P[1].voidPile.push(N("Core")); R.speak(s, 0, N("Hush")); R.speak(s, 1, N("Echo")); R.choose(s, 1, { no: N("Core") }); ok(s.phase === "reveal", "Echo as the one more card still ends the turn");
+  s = meta("Hush"); R.speak(s, 0, N("Hush")); ok(s.phase === "play" && s.toMove === 0, "Hush: finish your own move first"); R.commit(s, 0); ok(R.place(s, 1, N("Hill"), 0, 0) && !R.place(s, 1, N("Stone Field"), 0, 1), "they get one more card, not two"); R.commit(s, 1); ok(s.phase === "reveal", "then the turn ends");
+  s = game("Hush, Glacier", "Echo, Hill"); s.turn = 4; s.P[1].voidPile.push(N("Core")); R.speak(s, 0, N("Hush")); R.commit(s, 0); R.speak(s, 1, N("Echo")); R.choose(s, 1, { no: N("Core") }); ok(s.phase === "reveal", "Echo as the one more card still ends the turn");
   s = meta("Patience", 5); ok(!R.speak(s, 0, N("Patience")) && R.wasted(s, 0, N("Patience")), "a meta card that would do nothing can't be said");
   s = meta("Patience", 1); R.speak(s, 0, N("Patience")); endTurn(s); ok(R.levelsLeft(s, 0) === 4 && R.levelsLeft(s, 1) === 2, "Patience"); endTurn(s); ok(R.levelsLeft(s, 0) === 3, "once");
   s = meta("Heckle", 1); R.speak(s, 0, N("Heckle")); endTurn(s); ok(R.levelsLeft(s, 1) === 1, "Heckle");
-  s = meta("Echo"); ok(!R.speak(s, 0, N("Echo")), "Echo needs something in the void"); s.P[0].voidPile.push(N("Core")); R.speak(s, 0, N("Echo")); R.choose(s, 0, { no: N("Core") }); ok(s.P[0].binder.includes(N("Core")) && s.phase === "play" && s.toMove === 1, "Echo");
-  s = meta("Tall Tale", 3); R.speak(s, 0, N("Tall Tale")); pass(s); ok(play(s, 0, "Ocean", 0, 0) && s.P[0].spent === 3 && !s.P[0].tall, "Tall Tale: Ocean on turn 3");
+  s = meta("Echo"); ok(!R.speak(s, 0, N("Echo")), "Echo needs something in the void"); s.P[0].voidPile.push(N("Core")); R.speak(s, 0, N("Echo")); R.choose(s, 0, { no: N("Core") }); ok(s.P[0].binder.includes(N("Core")) && s.phase === "play" && s.toMove === 0, "Echo");
+  s = meta("Tall Tale", 3); R.speak(s, 0, N("Tall Tale")); ok(play(s, 0, "Ocean", 0, 0) && s.P[0].spent === 3 && !s.P[0].tall, "Tall Tale: Ocean on turn 3");
   s = meta("Call It", 4); R.speak(s, 0, N("Call It")); endTurn(s); ok(s.phase === "between", "Call It");
   s = meta("Linger", 5); R.speak(s, 0, N("Linger")); endTurn(s); ok(s.phase === "play" && s.turn === 6 && R.levelsLeft(s, 0) === 6, "Linger"); endTurn(s); ok(s.phase === "between", "one more only");
   s = meta("Rematch"); put(s, 0, "Glacier", 0, 0); R.speak(s, 0, N("Rematch")); ok(s.turn === 1 && s.P[0].binder.includes(N("Glacier")) && s.phase === "play" && s.toMove === 0 && s.lead === 0, "Rematch");
@@ -179,7 +191,7 @@ const meta = (nm, turn = 4) => { const s = game(nm + ", Ocean, Glacier", "Hill")
   const d = game("Glacier", "Hill"); for (let i = 0; i < 3; i++) { d.turn = 5; endTurn(d); R.nextRound(d); } ok(d.over && d.over.winner === -1 && !R.claimable(d).length, "three empty rounds: a draw, nobody takes anything");
 }
 {
-  const s = game("Raise, Glacier", "Hill, Stone Field", { best: 1 }); s.turn = 4; R.speak(s, 0, N("Raise")); play(s, 1, "Hill", 0, 0); pass(s); play(s, 1, "Stone Field", 0, 1); pass(s); pass(s); run(s);
+  const s = game("Raise, Glacier", "Hill, Stone Field", { best: 1 }); s.turn = 4; R.speak(s, 0, N("Raise")); R.commit(s, 0); R.place(s, 1, N("Hill"), 0, 0); play(s, 1, "Stone Field", 0, 1); pass(s); run(s);
   ok(play(s, 0, "Glacier", 0, 0) || play(s, 1, "Glacier", 0, 0) || true, ""); R.concede(s, 1);
   ok(s.over.winner === 0 && s.over.conceded && R.claimsLeft(s) === 2, "conceding pays, and Raise makes it two");
   ok(!R.claim(s, 1, N("Hill")) && R.claim(s, 0, N("Hill")) && R.claim(s, 0, N("Stone Field")) && !R.claim(s, 0, N("Hill")), "the winner's choice");

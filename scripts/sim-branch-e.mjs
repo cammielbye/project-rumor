@@ -23,7 +23,7 @@ for (const [stage, mk] of Object.entries(STAGE)) {
         continue;
       }
       if (s.phase === "between") { R.nextRound(s); lead4 = null; continue; }
-      const x = s.phase === "choose" ? s.ask.x : s.toMove, a = step(R.viewFor(s, x), x); if (a.t === "commit" && s.draft) T.plays++; if (a.t === "say") T.by["say " + card(a.no).n] = (T.by["say " + card(a.no).n] || 0) + 1;
+      const x = s.phase === "choose" ? s.ask.x : s.toMove, a = step(R.viewFor(s, x), x); if (a.t === "place" || a.t === "dig") T.plays++; if (a.t === "say") T.by["say " + card(a.no).n] = (T.by["say " + card(a.no).n] || 0) + 1;
       if (!R.apply(s, x, a)) throw new Error("illegal " + JSON.stringify(a));
     }
     if (s.over.winner < 0) T.draw++; else { T.win++; if (s.over.winner === first) T.first++; for (const x of [0, 1]) for (const no of s.P[x].played) { const c = C.get(no) || [0, 0]; c[0]++; if (s.over.winner === x) c[1]++; C.set(no, c); } }
@@ -34,7 +34,7 @@ for (const [stage, mk] of Object.entries(STAGE)) {
   console.log(`  world points a side per round: 0 ${pc(T.pts[0], 2 * T.rounds)}, 1 ${pc(T.pts[1], 2 * T.rounds)}, 2 ${pc(T.pts[2], 2 * T.rounds)}, 3+ ${pc(T.pts[3], 2 * T.rounds)}`);
   console.log(`  rounds settled by the fewer-places tie-break ${pc(T.tie, T.rounds)}, drawn ${pc(T.rd, T.rounds)}; the last turn changed who was ahead in ${pc(T.t5, T.rounds)}`);
   console.log(`  places played a side per round ${(T.plays / T.rounds / 2).toFixed(1)}; cards left in a binder at the end ${(T.left / N / 2).toFixed(1)}; Archipelago wins ${T.arch}`);
-  const b = T.by, per = (k) => ((b[k] || 0) / N).toFixed(2); console.log(`  per contest: destroyed ${per("destroy")}, washed ${per("wash")}, buried ${per("bury")}, moved ${per("move")}, brought back ${per("retrieve")}, said ${per("say")}`);
+  const b = T.by, per = (k) => ((b[k] || 0) / N).toFixed(2); console.log(`  per contest: destroyed ${per("destroy")}, washed ${per("wash")}, buried ${per("bury")}, moved ${per("move")}, brought back ${per("retrieve")}, said ${(Object.keys(b).filter((k) => k.startsWith("say ")).reduce((n, k) => n + b[k], 0) / N).toFixed(2)}`);
   if (showCards) { const rows = [...C].filter(([, v]) => v[0] >= N * 0.03).map(([no, v]) => [card(no).n, card(no).lv, v[0], v[1] / v[0]]).sort((p, q) => q[3] - p[3]);
     const f = (r) => r.map((q) => `${q[0]} L${q[1]} ${(100 * q[3]).toFixed(0)}% (${q[2]})`).join(", "); console.log("  best:", f(rows.slice(0, 14))); console.log("  worst:", f(rows.slice(-14))); }
 }

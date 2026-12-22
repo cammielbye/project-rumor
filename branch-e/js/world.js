@@ -109,12 +109,12 @@ export const HEARD = {
 // Wendell's advice during the first contest. Each shows once.
 export function coach(s, x, screen) {
   const W = (key, text, book) => ({ key, text, pic: "img/p-wendell.png", book }); if (s.over) return null;
-  const me = s.P[x], placed = me.worlds.flat().filter(Boolean).length, mine = s.phase === "play" && s.toMove === x && !s.draft;
+  const me = s.P[x], placed = me.worlds.flat().filter(Boolean).length, mine = s.phase === "play" && s.toMove === x && !s.drafts.length;
   if (s.phase === "between") return null;
-  if (mine && s.turn === 1 && !me.spent) return W("start", "Turn 1, so you’ve one level to spend. Pick a card from your book with one stone under its name, and put it down. It goes face down. He can’t see it.");
-  if (mine && s.turn === 1 && me.spent) return W("pass", "Now it’s back to you with nothing left to spend. So pass. When you’ve both passed, everything turns over.");
+  if (mine && s.turn === 1 && !me.spent) return W("start", "Turn 1, so you’ve one level to spend. Pick a card from your book with one stone under its name, put it down, then lock it in. It goes face down. He can’t see it.");
+  if (mine && s.turn === 1 && me.spent) return W("pass", "He’s played, so it’s back to you, and you’ve nothing left to spend. End the turn, and everything turns over.");
   if (mine && s.turn === 2 && !me.spent) return W("world", "See the marks at the foot of your card? You want exactly four in a world. Four the same, or one of each. Not five. Five’s a mess.");
-  if (mine && s.turn === 3 && !me.spent) return W("levels", "Three levels now. Three small places, or one big one. He’ll play everything he’s got as soon as he can. You don’t have to.");
+  if (mine && s.turn === 3 && !me.spent) return W("levels", "Three levels now. Three small places, or one big one. Put down as many as you like before you lock in. If you hold some back, you only get another go if he plays after you.");
   if (s.phase === "choose" && s.ask.x === x) return W("choose", "That one does something. The places it can reach are lit. You can always leave it.");
   if (mine && s.turn === 4 && !me.spent) return W("rules", "Some cards do something when they turn over. The small ones have a white bar at the foot; tap one to read it. Fire destroys, water sends things home, earth buries, air moves them about.");
   if (mine && s.turn === 5 && !me.spent) return W("last", "Last turn. Most balanced worlds wins it. And remember, if you lose he picks something you played. If you win, you do.");

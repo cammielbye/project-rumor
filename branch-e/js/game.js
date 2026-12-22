@@ -188,9 +188,11 @@ function send(a) {
 // Runs whatever happens next by itself: cards turning up, and the computer's moves.
 function pump() {
   clearTimeout(timer); const m = match; if (!m || !m.S || m.S.over || m.kind === "guest") return; const s = m.S, sp = SET.speed, wait = (ms, f) => { timer = setTimeout(() => { if (match === m) f(); }, ms); };
-  if (s.phase === "reveal") return wait(sp ? 900 * sp : 80, () => { const b = s.beat; let k = 0; do R.advance(s); while (s.phase === "reveal" && s.beat === b && k++ < 20); sync(); pump(); });
+  if (s.phase === "reveal") return wait(sp ? (s.fx && s.note && s.note.verb === "flip" ? 1900 : s.note && s.note.verb === "none" ? 1300 : s.note && s.note.verb !== "flip" ? 1150 : 900) * sp : 80, () => { const b = s.beat; let k = 0; do R.advance(s); while (s.phase === "reveal" && s.beat === b && k++ < 20); sync(); pump(); });
   if (!m.style) return; const who = s.phase === "choose" ? s.ask.x : s.phase === "play" ? s.toMove : -1; if (who !== 1 - m.x) return;
-  wait(sp ? (s.phase === "choose" ? 800 : 650 + Math.random() * 500) * sp : 60, () => { const a = step(R.viewFor(s, who), who, m.style); if (!R.apply(s, who, a)) R.apply(s, who, s.phase === "choose" ? { t: "choose", o: null } : { t: "commit" }); if (s.draft && s.toMove === who) R.commit(s, who); sync(); pump(); });
+  wait(sp ? (s.phase === "choose" ? 1500 : s.last && s.last.t === "say" && s.last.x === who ? 1700 : 800 + Math.random() * 600) * sp : 60, () => {
+    let a, k = 0; do { a = step(R.viewFor(s, who), who, m.style); if (!R.apply(s, who, a)) { a = s.phase === "choose" ? { t: "choose", o: null } : { t: "commit" }; R.apply(s, who, a); } } while (s.phase === "play" && s.toMove === who && a.t !== "say" && a.t !== "commit" && a.t !== "choose" && k++ < 12); // everything it puts down arrives together, when it locks in
+    sync(); pump(); });
 }
 function tableMenu() {
   const story = match.kind === "story"; modal(`<h2>Paused</h2><p>${story ? "The game is saved. You can come back to this table." : match.kind === "cpu" ? "Leaving ends this match." : "Your friend’s table stays open while you’re away."}</p><div class="stack"><button data-m="no" class="go">Back to the table</button><button data-m="set">Settings</button>${match.S.over ? "" : '<button data-m="con" class="warn">Concede</button>'}<button data-m="quit">${story ? "Save and go to the start screen" : "Leave the table"}</button></div>`, { no: shut, set: settings, con: () => { shut(); table.ask(); }, quit: () => { shut(); leave(); go("title"); } });
@@ -201,7 +203,7 @@ function startStory(k) {
   if (g.book.length < 15) return modal(`<h2>Your book is short</h2><p>You need fifteen cards in it to play, and you have ${g.book.length}. ${g.owned() >= 15 ? "You own enough; put some more in." : "Wendell keeps a box of loose cards for this."}</p><div class="btns"><button data-m="no">Close</button>${g.owned() >= 15 ? '<button data-m="book" class="go">Open your book</button>' : g.place === "relics" ? '<button data-m="box" class="go">The loose box</button>' : ""}</div>`, { no: shut, book: () => { shut(); go("book", { back: "place" }); }, box: () => { closeTalk(); draw(); modalLoose(); } });
   closeTalk(); const p = PEOPLE[k], S = R.newContest({ binders: [g.book, g.npc[k].binder], names: [g.name, p.n.split(" ")[0]], first: g.npc[k].played ? Math.floor(Math.random() * 2) : 0, best: p.best }); setMatch(k, S); openTable();
 }
-function setMatch(k, S) { const p = PEOPLE[k]; match = { kind: "story", S, x: 0, npc: k, them: p.n.split(" ")[0], pic: p.pic, style: p.style, coach: k === "milo" && !g.npc.milo.played }; }
+function setMatch(k, S) { R.mend(S); const p = PEOPLE[k]; match = { kind: "story", S, x: 0, npc: k, them: p.n.split(" ")[0], pic: p.pic, style: p.style, coach: k === "milo" && !g.npc.milo.played }; }
 function resumeStory() { setMatch(g.contest.npc, g.contest.S); openTable(); }
 
 // The end of a contest: who won, and the stake.
@@ -248,7 +250,7 @@ let lobby = null;
 const net = (kind, room, onMessage, onLink) => createNet({ mode: kind, room, peerOptions: peerOptionsFromUrl(params), local: params.get("net") === "local", onMessage, onStatus: (st) => { const t = st.kind === "error" ? `Connection trouble (${st.message || "unknown"}). Check you’re both online.` : ST[st.kind] || ""; if (lobby) { lobby.status = t; const e = app.querySelector(".status"); if (e) e.textContent = t; } else if (["unlinked", "error"].includes(st.kind)) toast(t); if (st.kind === "linked") onLink(); } });
 function startHost(old = null) {
   const room = old ? old.room : roomCode(), best = old ? old.best : test.best; lobby = { kind: "host", room, status: "Starting the table…" }; screen = { k: "lobby" };
-  const m = { kind: "host", S: old ? old.S : null, x: 0, them: "Your friend", room, best, binders: null };
+  const m = { kind: "host", S: old ? R.mend(old.S) : null, x: 0, them: "Your friend", room, best, binders: null };
   m.net = net("host", room, (msg) => { if (!msg || typeof msg !== "object") return;
     if (msg.type === "sit" && BINDERS[msg.key]) { m.binders = [BINDERS[old ? old.mine : test.mine].c, BINDERS[msg.key].c]; if (!m.S) m.S = R.newContest({ binders: m.binders, names: ["Host", "Guest"], first: Math.floor(Math.random() * 2), best }); lobby = null; if (match !== m) { match = m; endShown = null; openTable(); } else sync(); }
     if (msg.type === "act" && match === m && m.S && R.apply(m.S, 1, msg.a)) { sync(); pump(); } else if (msg.type === "act" && m.S) m.net.send({ type: "state", v: R.viewFor(m.S, 1) }); }, () => {});

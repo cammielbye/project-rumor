@@ -73,7 +73,7 @@ function effectValue(s, x, no) {
   if (f.op === "retrieve") { const vs = s.P[x].voidPile.filter((n) => card(n).kind === "place").map((n) => card(n).lv); v = s.best > 1 && s.round < s.best && vs.length ? 5 + Math.max(...vs) * 2 : 0; }
   else {
     const t = JSON.parse(JSON.stringify(s)); for (const p of t.P) for (const w of p.worlds) for (const q of w) if (q && q.down && !q.no) q.no = 0;
-    const id = "ghost", side = t.P[x]; t.phase = "reveal"; t.fx = { id, no, x }; t.draft = null;
+    const id = "ghost", side = t.P[x]; t.phase = "reveal"; t.fx = { id, no, x }; t.drafts = [];
     const base = standing(t, x, left);
     R.advance(t); let g = 0;
     while (t.phase === "choose" && g++ < 6) { const b = pick(t, x); if (!b || b.v <= 0.5) break; if (!R.choose(t, x, b.o)) break; if (t.ask && t.ask.pick) { const b2 = pick(t, x); if (!b2) break; R.choose(t, x, b2.o); } }
@@ -159,10 +159,12 @@ export function step(s, x, style = {}) {
     if (s.ask.pick && s.ask.op !== "swap") return { t: "choose", o: b.o };
     return { t: "choose", o: b.o && b.v > (s.ask.self ? 4 : 0.5) ? b.o : null };
   }
-  if (s.draft) return { t: "commit" };
+  // Locking in with levels left is only worth it to answer the other player, and they may not play again. So it puts down
+  // everything it wants, then locks in.
+  if (!R.roomFor(s, x)) return { t: "commit" };
   // Nothing left to gain: they've passed and I'm safely ahead with no more turns, so I pass too.
   const left = s.turns - s.turn, them = s.P[1 - x], hidden = them.worlds.some((w) => w.some((t) => t && t.down && !t.buried));
-  if (left === 0 && s.last && s.last.x !== x && s.last.t === "pass" && !hidden && R.points(s, x) > R.points(s, 1 - x) && !st.eager && !s.queue.length) return { t: "commit" };
+  if (left === 0 && s.last && s.last.x !== x && s.last.t === "pass" && !hidden && R.points(s, x) > R.points(s, 1 - x) && !st.eager && !s.queue.length && !s.drafts.length) return { t: "commit" };
   if (st.slip && Math.random() < st.slip) {
     const p = s.P[x], can = p.binder.filter((no) => no && card(no).kind === "place" && R.costOf(s, x, no) <= R.levelsLeft(s, x)), spots = p.worlds.flatMap((w, wi) => w.flatMap((t, k) => (t ? [] : [[wi, k]])));
     if (!spots.length && p.worlds.length < R.WORLDS) spots.push([p.worlds.length, 0]);
@@ -171,7 +173,7 @@ export function step(s, x, style = {}) {
   const pl = plan(s, x, st), meta = sayWhat(s, x, st, pl);
   if (meta) return { t: "say", no: meta };
   // The last turn, behind, with nothing that catches up: save the cards for the next round.
-  if (left === 0 && s.best > 1 && s.round < s.best && !st.eager && !s.queue.length && R.points(s, x) < R.points(s, 1 - x) && pl.v < 60) return { t: "commit" };
+  if (left === 0 && s.best > 1 && s.round < s.best && !st.eager && !s.queue.length && !s.drafts.length && R.points(s, x) < R.points(s, 1 - x) && pl.v < 60) return { t: "commit" };
   if (pl.first && (pl.v > 1 || st.eager)) return pl.first;
   return { t: "commit" };
 }

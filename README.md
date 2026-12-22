@@ -451,3 +451,15 @@ the affinity tie-break, a card's own win condition), cards per round, what took
 cards off the table, and the least-played cards; the full stats, card by card,
 are in `sim/out/`. See `sim/README.md` for the AI styles and the readings it
 uses where the rules are still open.
+
+## Branch E (Dec 21, an experiment)
+
+`branch-e/` is one complete, playable version of Rumor with every open gap filled by Claude, at Cam's ask: a start screen
+with saves and settings, the opening of a story (four places, three encounters, a starting book), a shop, a table with the
+rules enforced, and two-player test matches by link or against the computer. The calls that are Claude's are listed at the
+top of `branch-e/js/rules.js` and in the Branch E doc. Nothing in it is decided; Branch D still holds the settled rules.
+
+- `node scripts/test-branch-e.mjs`: rules checks
+- `node scripts/sim-branch-e.mjs 400 --cards`: computer against computer, in early, mid and late batches (`data/branch-e-sim-2026-12-21.txt`)
+- `node scripts/stamp-branch-e.mjs 2026-12-21c`: run after every change, so browsers fetch fresh files
+- `python3 tools/world/scenes.py branch-e/img`: draws the places, the map, the people and the meta cards

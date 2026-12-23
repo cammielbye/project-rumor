@@ -25,7 +25,7 @@ const test = { mine: store.get("mine", "tides"), theirs: "compass", best: 3, foe
 const PRICE = { C: 10, B: 30, A: 90, S: 400, M: 25 }, SLOTS = 3;
 const rec = (k) => ({ binder: [...PEOPLE[k].binder], played: 0, last: null, got: [], gave: [] });
 class Game {
-  constructor(slot, d) { this.slot = slot; Object.assign(this, d); setSecrets(this.secret || []); }
+  constructor(slot, d) { this.slot = slot; Object.assign(this, d); this.heard = this.heard.filter((k) => HEARD[k]); /* notes from earlier versions that are gone */ setSecrets(this.secret || []); }
   static fresh(slot) {
     const st = BINDERS.starter.c, pool = (f, k) => shuffle(CARDS.filter((c) => f(c) && !st.includes(c.no) && c.no !== byName("Hidden Valley"))).slice(0, k).map((c) => c.no);
     return new Game(slot, { v: 1, name: "", at: Date.now(), gold: 30, col: [...st], book: [...st], pockets: 16, secret: [], npc: { milo: rec("milo"), dunstan: rec("dunstan"), vanessa: rec("vanessa") }, f: {}, heard: [], notes: "", place: "relics", contest: null,
@@ -122,16 +122,16 @@ function talkHTML() {
   return `<div class="talk ${who ? "" : "tell"}">${p ? `<img class="face-pic" src="${p.pic}" alt="">` : ""}<div class="words">${p ? `<h3>${esc(p.n)}<small>${esc(p.tag)}</small></h3>` : ""}<p class="line">${em(line)}</p><div class="asks">${ask}</div></div></div>`;
 }
 function talkOn() { const t = talk; if (t.i < t.say.length - 1) { t.i++; return draw(); } if (t.ask || t.name) return; talk = null; if (t.end) t.end(g); if (!talk) draw(); }
-const pocketsShown = (label2, no) => `<div class="book lone"><div class="page"><div class="pg">${(no ? g.book.filter((q) => q !== no).slice(-3) : ["Shoal", "Grove", "Summit"].map(byName)).map((x) => `<div class="pocket full">${face(x, true)}</div>`).join("")}<div class="pocket ${no ? "full" : ""} tagged">${no ? face(no, true) : ""}<span class="slip">${label2}</span></div></div><div class="pno">4</div></div></div>`;
+const pocketsShown = (no) => `<div class="book lone"><div class="page"><div class="pg">${(no ? g.book.filter((q) => q !== no).slice(-3) : ["Shoal", "Grove", "Summit"].map(byName)).map((x) => `<div class="pocket full">${face(x, true)}</div>`).join("")}<div class="pocket ${no ? "full" : ""}">${no ? face(no, true) : ""}</div></div><div class="pno">4</div></div></div>`;
 const SHOW = {
-  label: () => modal(`<h2>The last page</h2>${pocketsShown("You’ll hear about it.")}<p>Three cards, and an empty pocket. The ink on the label has gone brown.</p><div class="btns"><button data-m="ok" class="go">Close the book</button></div>`, { ok: () => { shut(); g.talk("book2"); } }, { stay: true }),
+  label: () => modal(`<h2>The last page</h2>${pocketsShown()}<p>Three cards, and an empty pocket.</p><div class="btns"><button data-m="ok" class="go">Close the book</button></div>`, { ok: () => { shut(); g.talk("book2"); } }, { stay: true }),
   lights: () => startTalk(TALK.counted(g)),
   gem: () => {
     const hv = byName("Hidden Valley"); closeTalk(); setSecrets([hv]);
-    const end = () => { if (!g.f.gem) { g.f.gem = true; g.add(hv); g.secret = [hv]; g.pockets = R.MAX_BINDER; if (g.book.length < 24 && !g.book.includes(hv)) g.book.push(hv); g.hear("two"); g.save(); } shut(); go("place"); modal(`<h2>As far as the road goes, for now</h2><p>That’s the end of what’s built. Everyone here will still play you, and they’ll put new cards at risk each time. The case at Relics has a few you haven’t seen, and Vanessa has heard of people you haven’t met.</p><div class="btns"><button data-m="ok" class="go">Stay a while</button></div>`, { ok: shut }); };
-    const s3 = () => modal(`<h2>The page is too thick</h2>${pocketsShown("You’ll hear about it.", hv)}<p>${g.book.length > 15 ? "You move your own card over, and it" : "It"} slides in as if it had never been out. And the page doesn’t lie flat. There’s another one stuck to the back of it. You work it loose with a thumbnail, and behind it there are two more pages, eight empty pockets, and the same brown ink along the top:</p><p class="ink">There. Now you know how this goes.</p><div class="btns"><button data-m="ok" class="go">Your book now holds 24 cards</button></div>`, { ok: end }, { stay: true });
-    const s2 = () => { sound("win"); modal(closeUp(hv, '<button data-m="ok" class="go">Put it in the sixteenth pocket</button>', g.book.length === 15 ? '<p class="ex">At fifteen cards it’s nearly free. At sixteen it isn’t. You notice that your book is about to be sixteen cards.</p>' : ""), { ok: s3 }, { stay: true, cls: "wide" }); };
-    modal(`<h2>The box</h2><p>Cedar, and under the cedar a cloth, and under the cloth one card, face down. Marrow has never turned it over. He says so twice.</p><p>Vanessa has put her pen down.</p><div class="btns"><button data-m="ok" class="go">Turn it over</button></div>`, { ok: s2 }, { stay: true });
+    const end = () => { if (!g.f.gem) { g.f.gem = true; g.add(hv); g.secret = [hv]; g.pockets = R.MAX_BINDER; if (g.book.length < 24 && !g.book.includes(hv)) g.book.push(hv); g.save(); } shut(); go("place"); modal(`<h2>As far as the road goes, for now</h2><p>That’s the end of what’s built. Everyone here will still play you, and they’ll put new cards at risk each time. The case at Relics has a few you haven’t seen, and Vanessa has heard of people you haven’t met.</p><div class="btns"><button data-m="ok" class="go">Stay a while</button></div>`, { ok: shut }); };
+    const s3 = () => modal(`<h2>The page is too thick</h2>${pocketsShown(hv)}<p>${g.book.length > 15 ? "You move your own card over, and it" : "It"} slides in as if it had never been out. And the page doesn’t lie flat. There’s another one stuck to the back of it. You work it loose with a thumbnail, and behind it there are two more pages, eight empty pockets.</p><div class="btns"><button data-m="ok" class="go">Your book now holds 24 cards</button></div>`, { ok: end }, { stay: true });
+    const s2 = () => { sound("win"); modal(closeUp(hv, '<button data-m="ok" class="go">Put it in your book</button>', g.book.length === 15 ? '<p class="ex">At fifteen cards it’s nearly free. At sixteen it isn’t. You notice that your book is about to be sixteen cards.</p>' : ""), { ok: s3 }, { stay: true, cls: "wide" }); };
+    modal(`<h2>The box</h2><p>Cedar, and under the cedar a cloth, and under the cloth one card, face down. The cloth has been folded the same way so many times that it falls open by itself.</p><p>Vanessa has put her pen down.</p><div class="btns"><button data-m="ok" class="go">Turn it over</button></div>`, { ok: s2 }, { stay: true });
   },
 };
 function modalLoose() {
@@ -161,7 +161,7 @@ function mine(no) {
 // ---- Wendell's case ----
 const sells = (no) => Math.max(3, Math.round(PRICE[card(no).r] * 0.4));
 function shopHTML() {
-  const tab = screen.tab, spare = [...new Set(g.col)].filter((no) => !g.book.includes(no) || g.col.filter((q) => q === no).length > 1).filter((no) => !g.secret.includes(no));
+  const tab = screen.tab, spare = [...new Set(g.col)].filter((no) => !g.book.includes(no) || g.col.filter((q) => q === no).length > 1);
   const it = (no, p, a) => `<div class="ware"><button class="pocket full" data-a="${a}" data-no="${no}" aria-label="${esc(label(no))}, ${p} gold">${face(no, true)}</button><span>${p} gold</span></div>`;
   return `<div class="world shopscreen">${bar("The case", '<button data-a="leave">Back</button>')}<div class="seg small center"><button data-a="stab" data-v="buy" class="${tab === "buy" ? "on" : ""}">What’s in it</button><button data-a="stab" data-v="sell" class="${tab === "sell" ? "on" : ""}">Sell him something</button></div>
     <p class="hint center">${tab === "buy" ? (g.stock.length ? "“They’re dusted Thursdays. The prices are what I’d miss them by.”" : "“That’s the lot. You’ve cleaned me out.”") : spare.length ? "“I’ll give you what I’d give anyone. It isn’t much.”" : "“You’ve nothing spare. Take something out of your book first, if you’re sure.”"}</p><div class="grid case">${tab === "buy" ? g.stock.map((no) => it(no, PRICE[card(no).r], "buy")).join("") : spare.map((no) => it(no, sells(no), "sell")).join("")}</div></div>`;

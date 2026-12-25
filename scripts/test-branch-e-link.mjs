@@ -4,7 +4,7 @@
 //
 // This opens Branch E twice at phone size, linked the way the texted link links them, and plays whole contests
 // through the screen:
-//   - one phone picks "Two-player test", "A friend, by link", a book, and "Start a table"; the other opens the link,
+//   - one phone picks "Friend", a book, and "Start a table"; the other opens the link,
 //     picks a book and sits down;
 //   - each move is chosen by the computer player from that phone's own view, then tapped in: Book, the card,
 //     "Put it down", the spot; "Lock in" or "Pass"; "Say it" for meta cards; the buttons and spots an effect asks for;
@@ -105,7 +105,6 @@ try {
     // the host starts a table
     await host.goto(BASE + "?net=local");
     await host.click('[data-a="mode"][data-v="test"]', T);
-    await host.click('[data-a="foe"][data-v="friend"]', T);
     await host.selectOption('[data-sel="mine"]', hb);
     await host.click('[data-a="host"]', T);
     const room = (await host.textContent(".menu.lobby h2", T)).replace("Table", "").trim();

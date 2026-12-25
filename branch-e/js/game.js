@@ -18,8 +18,8 @@ const applySettings = () => { setSound(SET.sound); setRain(SET.rain); document.d
 const cap = (t) => t[0].toUpperCase() + t.slice(1), em = (t) => esc(t).replace(/\*(.+?)\*/g, "<em>$1</em>"), n = (k, one, many = one + "s") => `${k} ${k === 1 ? one : many}`;
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-let screen = { k: "title" }, g = null, match = null, table = null, mode = store.get("mode", "story");
-const test = { mine: store.get("mine", "tides"), theirs: "compass", best: 3, foe: store.get("foe", "friend") };
+let screen = { k: "title" }, g = null, match = null, table = null, mode = store.get("mode", "story"); // "story", "test" (a friend, by link) or "practice" (the computer)
+const test = { mine: store.get("mine", "tides"), theirs: "compass", best: 3, hard: store.get("hard", false), get foe() { return mode === "practice" ? "cpu" : "friend"; } };
 
 // ---- the saved game ----
 const PRICE = { C: 10, B: 30, A: 90, S: 400, M: 25 }, SLOTS = 3;
@@ -73,12 +73,11 @@ function titleHTML() {
   const seg = (k, l) => `<button role="tab" aria-selected="${mode === k}" class="${mode === k ? "on" : ""}" data-a="mode" data-v="${k}">${l}</button>`;
   const story = `${L ? `<button data-a="continue" class="big first">Continue<small>${esc(L.name || "Not yet named")} · ${esc(PLACES[L.place].n)}</small></button>` : ""}<button data-a="new" class="big ${L ? "" : "first"}">New game</button><button data-a="load" class="big" ${any.some(Boolean) ? "" : "disabled"}>Load game</button>`;
   const pick = (id, cur) => `<label>${id === "mine" ? "Your book" : "Their book"}<select data-sel="${id}">${Object.entries(BINDERS).map(([k, b]) => `<option value="${k}" ${cur === k ? "selected" : ""}>${esc(b.n)} (${b.c.length})</option>`).join("")}</select></label>`;
-  const two = `<div class="test"><p>A one-off match with ready-made books. It doesn’t touch your story.</p>
-    <div class="seg small" role="radiogroup" aria-label="Opponent"><button data-a="foe" data-v="friend" class="${test.foe === "friend" ? "on" : ""}">A friend, by link</button><button data-a="foe" data-v="cpu" class="${test.foe === "cpu" ? "on" : ""}">The computer</button></div>
-    ${pick("mine", test.mine)}<p class="bd">${esc(BINDERS[test.mine].d)} <button class="link" data-a="peek" data-v="${test.mine}">See the cards</button></p>${test.foe === "cpu" ? pick("theirs", test.theirs) : ""}
+  const two = `<div class="test"><p>${test.foe === "cpu" ? "Play the computer." : "You each play on your own phone or computer. You send them a link."} It doesn’t touch your story.</p>
+    ${pick("mine", test.mine)}<p class="bd">${esc(BINDERS[test.mine].d)} <button class="link" data-a="peek" data-v="${test.mine}">See the cards</button></p>${test.foe === "cpu" ? pick("theirs", test.theirs) + `<div class="seg small" role="radiogroup" aria-label="How well it plays"><button data-a="hard" data-v="" class="${test.hard ? "" : "on"}">Easy</button><button data-a="hard" data-v="1" class="${test.hard ? "on" : ""}">Hard</button></div>` : ""}
     <div class="seg small" role="radiogroup" aria-label="Length"><button data-a="best" data-v="3" class="${test.best === 3 ? "on" : ""}">Best of three</button><button data-a="best" data-v="1" class="${test.best === 1 ? "on" : ""}">One round</button></div></div>
     ${test.foe === "cpu" ? '<button data-a="cpu" class="big first">Play</button>' : '<button data-a="host" class="big first">Start a table<small>Then send your friend the link</small></button><button data-a="join" class="big">Join a table</button>'}${store.get("host", null) && test.foe === "friend" ? '<button data-a="rehost" class="link">Reopen your last table</button>' : ""}`;
-  return `<div class="title"><div class="street"></div>${rainHTML}<div class="menu"><h1>Rumor</h1><div class="seg" role="tablist">${seg("story", "Story")}${seg("test", "Two-player test")}</div><div class="opts">${mode === "story" ? story : two}</div>
+  return `<div class="title"><div class="street"></div>${rainHTML}<div class="menu"><h1>Rumor</h1><div class="seg" role="tablist">${seg("story", "Story")}${seg("test", "Friend")}${seg("practice", "Practice")}</div><div class="opts">${mode === "story" ? story : two}</div>
     <div class="low"><button data-a="settings">Settings</button><button data-a="rules">How to play</button><button data-a="exit">Exit game</button></div></div></div>`;
 }
 const byeHTML = () => `<div class="title"><div class="street"></div>${rainHTML}<div class="menu bye"><h1>Rumor</h1><p>Saved. You can close this now.</p><div class="opts"><button data-a="title" class="big first">Back to the start</button></div></div></div>`;
@@ -242,7 +241,8 @@ function settle() {
 }
 
 // ---- test matches ----
-function startCpu() { const b = [BINDERS[test.mine].c, BINDERS[test.theirs].c]; match = { kind: "cpu", S: R.newContest({ binders: b, names: ["You", "Computer"], first: Math.floor(Math.random() * 2), best: test.best }), x: 0, them: "Computer", binders: b, best: test.best, style: { noise: 2 } }; endShown = null; openTable(); }
+const HARD = { noise: 2 }, EASY = { noise: 22, thrift: 0.3, slip: 0.5 }; // how well the computer plays in Practice
+function startCpu() { const b = [BINDERS[test.mine].c, BINDERS[test.theirs].c]; match = { kind: "cpu", S: R.newContest({ binders: b, names: ["You", "Computer"], first: Math.floor(Math.random() * 2), best: test.best }), x: 0, them: "Computer", binders: b, best: test.best, style: { ...(test.hard ? HARD : EASY) } }; endShown = null; openTable(); }
 const roomCode = () => Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
 const linkFor = (room) => `${location.origin}${location.pathname}?${params.get("net") === "local" ? "net=local&" : ""}join=${room}`;
 const ST = { waiting: "Waiting for your friend to join.", linked: "Linked.", unlinked: "Your friend dropped off. Waiting for them to come back.", connecting: "Connecting…", "host-missing": "Can’t find that table yet. Still trying…", blocked: "Your phones found each other but can’t link up. Put you both on the same Wi-Fi. Still trying…", "busy-id": "Reopening the table…", "broker-lost": "Lost the internet for a moment. Reconnecting…" };
@@ -276,7 +276,7 @@ const ACT = {
   mode: (d) => { mode = d.v; store.set("mode", mode); draw(); }, continue: () => begin(new Game(store.get("last", 0) && load(store.get("last", 0)) ? store.get("last", 0) : [1, 2, 3].find(load), load(load(store.get("last", 0)) ? store.get("last", 0) : [1, 2, 3].find(load)))),
   new: () => { const i = [1, 2, 3].find((q) => !load(q)); if (i) newGame(i); else slots("new"); }, load: () => slots("load"), settings, rules: () => modal(`<div class="text">${RULES}</div><div class="btns"><button data-m="ok" class="go">Close</button></div>`, { ok: shut }),
   exit: () => { if (g) g.save(); go("bye"); setTimeout(() => window.close(), 50); }, title: () => go("title"), intro: (d) => { const i = +d.i + 1; if (i < INTRO.length) intro(i); else begin(g); },
-  foe: (d) => { test.foe = d.v; store.set("foe", d.v); draw(); }, best: (d) => { test.best = +d.v; draw(); }, cpu: startCpu, host: () => startHost(), rehost: () => startHost(store.get("host", null)), join: joinBox, sit, "mine-book": (d) => { test.mine = d.v; store.set("mine", d.v); draw(); },
+  best: (d) => { test.best = +d.v; draw(); }, hard: (d) => { test.hard = !!d.v; store.set("hard", test.hard); draw(); }, cpu: startCpu, host: () => startHost(), rehost: () => startHost(store.get("host", null)), join: joinBox, sit, "mine-book": (d) => { test.mine = d.v; store.set("mine", d.v); draw(); },
   cancel: () => { if (lobby && lobby.m) lobby.m.net.close(); lobby = null; history.replaceState(null, "", location.pathname + (params.get("net") === "local" ? "?net=local" : "")); go("title"); },
   share: () => { const url = linkFor(lobby.room); if (navigator.share) navigator.share({ title: "Rumor", text: `Join my table (${lobby.room}):`, url }).catch(() => {}); else (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast("Copied."), () => toast("Select the link and copy it.")); },
   peek: (d) => { const b = BINDERS[d.v], show = () => modal(`<h2>${esc(b.n)}</h2><p>${esc(b.d)}</p><div class="grid">${b.c.map((no) => `<button class="pocket full" data-m="see" data-no="${no}" aria-label="${esc(label(no))}">${face(no, true)}</button>`).join("")}</div><div class="btns"><button data-m="ok" class="go">Close</button></div>`, { see: (q) => modal(closeUp(+q.no, '<button data-m="b" class="go">Back</button>'), { b: show }, { cls: "wide" }), ok: shut }, { wide: true }); show(); },

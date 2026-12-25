@@ -15,6 +15,13 @@
 // The phones are linked with ?net=local (two tabs of one browser, the same messages as the internet link), so this
 // runs without the internet; it does not stand in for two real phones on two networks.
 // Run: node scripts/test-branch-e-link.mjs [contests, default 6]
+//
+// With --relay (Dec 25 check-in), the phones link the second way instead, through a message relay (relay.js), the
+// route added on Dec 25 after Cam's dad reached the lobby and the game errored. The direct link is pointed at a
+// server that isn't there, so it fails the way it can between two phones on two networks; a stand-in relay on this
+// computer (scripts/lib/stand-in-relay.mjs) carries every message. Once in each contest, a few moves in, the relay
+// drops every connection at once, and the phones must find each other again and carry on. Default 3 contests.
+// It still doesn't stand in for the real public relays or two real phones.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -22,6 +29,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { CARDS, BINDERS } from "../branch-e/js/cards.js";
+import { startRelay } from "./lib/stand-in-relay.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -44,7 +52,12 @@ const BASE = `http://localhost:${server.address().port}/branch-e/`;
 let fails = 0, n = 0;
 const ok = (cond, what) => { n++; if (!cond) { fails++; console.log("FAIL", what); } };
 const NAME = Object.fromEntries(CARDS.map((c) => [c.no, c.n]));
-const CONTESTS = Number(process.argv[2]) || 6;
+const RELAY = process.argv.includes("--relay");
+const CONTESTS = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a))) || (RELAY ? 3 : 6);
+const relay = RELAY ? await startRelay() : null;
+// the relay route: no direct link (a PeerJS server that isn't there), and the stand-in relay instead of the public ones
+const VIA = RELAY ? `peerhost=localhost&peerport=9&relay=${encodeURIComponent(relay.url)}` : "net=local";
+const WAIT = RELAY ? 250 : 60; // a relay is slower than two tabs of one browser, and slower again while it reconnects
 // host's book, guest's book: the starting book against itself, then the five 24-card books
 const PAIRS = [["starter", "starter"], ["tides", "embers"], ["roots", "gales"], ["compass", "tides"], ["embers", "roots"], ["gales", "compass"]];
 const T = { timeout: 4000 };
@@ -91,7 +104,7 @@ async function tap(p, a) {
 }
 
 const browser = await chromium.launch();
-const totals = { moves: 0, taps: 0, rounds: 0 };
+const totals = { moves: 0, taps: 0, rounds: 0, cuts: 0 };
 try {
   for (let c = 0; c < CONTESTS; c++) {
     const [hb, gb] = PAIRS[(c + Number(process.env.FROM || 0)) % PAIRS.length];
@@ -103,7 +116,7 @@ try {
     const host = await open(), guest = await open();
 
     // the host starts a table
-    await host.goto(BASE + "?net=local");
+    await host.goto(BASE + "?" + VIA);
     await host.click('[data-a="mode"][data-v="test"]', T);
     await host.selectOption('[data-sel="mine"]', hb);
     await host.click('[data-a="host"]', T);
@@ -112,7 +125,7 @@ try {
     const link = await host.textContent(".menu.lobby code");
     ok(link.includes("join=" + room), `contest ${c + 1}: the link carries the table's letters`);
     // the friend opens the link, picks a book and sits down
-    await guest.goto(link);
+    await guest.goto(RELAY ? link + "&" + VIA : link);
     await guest.click(`[data-a="mine-book"][data-v="${gb}"]`, T);
     await guest.click('[data-a="sit"]', T);
     await host.waitForFunction(() => window.__rumor.match && window.__rumor.match.S, null, T);
@@ -120,11 +133,12 @@ try {
     ok(true, "linked");
 
     const phones = [host, guest];
-    let moves = 0, taps = 0, rounds = 0, lastRound = 1, stuck = 0, seenRoundEnd = false;
+    let moves = 0, taps = 0, rounds = 0, lastRound = 1, stuck = 0, seenRoundEnd = false, cut = false, connectsAtCut = 0;
+    const delivered0 = relay ? relay.stats.delivered : 0;
     for (let guard = 0; guard < 1500; guard++) {
       // wait until both phones show the same moment
       let [h, g] = [await peek(host), await peek(guest)];
-      for (let w = 0; w < 60 && (key(h) !== key(g) || h.phase === "reveal"); w++) { await host.waitForTimeout(40); [h, g] = [await peek(host), await peek(guest)]; }
+      for (let w = 0; w < WAIT && (key(h) !== key(g) || h.phase === "reveal"); w++) { await host.waitForTimeout(40); [h, g] = [await peek(host), await peek(guest)]; }
       if (key(h) !== key(g)) { if (++stuck > 3) { ok(false, `contest ${c + 1}: the phones stopped agreeing (${key(h)} | ${key(g)})`); break; } continue; }
       stuck = 0;
       ok(h.round === g.round && h.turn === g.turn && h.pts.join() === g.pts.join() && h.wins.join() === g.wins.join(), `contest ${c + 1} move ${moves}: both phones agree on round, turn, points and rounds won`);
@@ -142,6 +156,8 @@ try {
       for (const [viewer, nm] of hiddenNames) { const say = await viewer.textContent(".mid .say").catch(() => ""), bare = CARDS.filter((q) => q.n !== nm && q.n.includes(nm)).reduce((t, q) => t.split(q.n).join(""), say); ok(!bare.includes(nm), `contest ${c + 1} move ${moves}: ${nm} stays hidden in the other phone's message line (${say})`); }
 
       if (h.over) break;
+      // the relay goes down for a moment, a few moves in; the agreement checks above then show they found each other again
+      if (relay && !cut && moves >= 4) { cut = true; connectsAtCut = relay.stats.connects; relay.dropAll(); totals.cuts++; }
       if (h.phase === "between") {
         if (!seenRoundEnd) { seenRoundEnd = true; ok(!!(await guest.$('.mid [data-act="next"]')), `contest ${c + 1}: both phones show the round's end`); }
         await tap(host, { t: "next" }); taps++; continue;
@@ -183,6 +199,11 @@ try {
       const both = await Promise.all(phones.map((p) => p.waitForFunction(() => /draw/i.test(document.getElementById("over").textContent), null, { timeout: 6000 }).then(() => true, () => false)));
       ok(both.every(Boolean), `contest ${c + 1}: both phones show the draw`);
     }
+    if (relay) {
+      ok(relay.stats.delivered > delivered0, `contest ${c + 1}: the moves went through the relay`);
+      ok(cut, `contest ${c + 1}: the relay was cut once during play`);
+      ok(relay.stats.connects >= connectsAtCut + 2, `contest ${c + 1}: both phones reconnected to the relay after the cut`);
+    }
     ok(errors.length === 0, `contest ${c + 1}: no page errors${errors.length ? " (" + errors[0] + ")" : ""}`);
     console.log(`contest ${c + 1} (${hb} v ${gb}): ${result}, rounds ${h.wins.join("–")}, ${moves} moves, ${taps} taps`);
     totals.moves += moves; totals.taps += taps; totals.rounds += rounds + 1;
@@ -191,7 +212,8 @@ try {
 } finally {
   await browser.close();
   server.close();
+  if (relay) await relay.close();
 }
-console.log(`${CONTESTS} contests, ${totals.rounds} rounds, ${totals.moves} moves, ${totals.taps} taps`);
+console.log(`${RELAY ? "Through the stand-in relay, cut " + totals.cuts + " times: " : ""}${CONTESTS} contests, ${totals.rounds} rounds, ${totals.moves} moves, ${totals.taps} taps`);
 console.log(fails ? `${fails} of ${n} checks failed` : `${n}/${n} checks passed`);
 process.exit(fails ? 1 : 0);

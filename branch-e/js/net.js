@@ -46,7 +46,9 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
 
   let peer = null;
   let conn = null;
-  let retryTimer = null;
+  let retryTimer = null, slowTimer = null, tries = 0;
+  // Who this browser tab is, so a phone that dropped off can take its own seat back while the host still thinks it's there.
+  let who = null; try { who = sessionStorage.getItem("rumor-e:who"); if (!who) sessionStorage.setItem("rumor-e:who", who = Math.random().toString(36).slice(2)); } catch { who = Math.random().toString(36).slice(2); }
   const isOpen = () => !!(conn && conn.open);
 
   const send = (msg) => {
@@ -60,7 +62,8 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
     });
     c.on("data", (d) => onMessage(d));
     c.on("close", () => {
-      if (conn === c) conn = null;
+      if (conn !== c) return; // an old link that has already been replaced
+      conn = null;
       onStatus({ kind: "unlinked" });
       if (mode === "guest") scheduleGuestConnect(3000);
     });
@@ -72,15 +75,17 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
     peer = new Peer(ID_PREFIX + room, peerOptions);
     peer.on("open", () => onStatus({ kind: "waiting" }));
     peer.on("connection", (c) => {
-      if (isOpen()) {
+      const same = conn && c.metadata && conn.metadata && c.metadata.who === conn.metadata.who;
+      if (isOpen() && !same) {
         c.on("open", () => {
           c.send({ type: "busy" });
           setTimeout(() => c.close(), 500);
         });
         return;
       }
-      conn = c;
+      const old = conn; conn = c;
       wire(c);
+      if (old) try { old.close(); } catch { /* it was gone already */ }
     });
     peer.on("disconnected", () => {
       onStatus({ kind: "broker-lost" });
@@ -104,9 +109,12 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
     if (!peer || peer.destroyed || peer.disconnected) return;
     if (isOpen()) return;
     onStatus({ kind: "connecting" });
-    const c = peer.connect(ID_PREFIX + room, { reliable: true });
+    const c = peer.connect(ID_PREFIX + room, { reliable: true, metadata: { who } });
     conn = c;
     wire(c);
+    // The two phones can find each other and still not manage to link. Say so, and keep trying.
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(() => { if (conn !== c || c.open) return; conn = null; try { c.close(); } catch { /* fine */ } if (++tries >= 2) onStatus({ kind: "blocked" }); scheduleGuestConnect(tries >= 2 ? 2500 : 300); }, 12000);
   }
 
   function scheduleGuestConnect(ms) {
@@ -134,7 +142,15 @@ export function createNet({ mode, room, peerOptions, onMessage, onStatus, local 
   if (mode === "host") startHost();
   else startGuest();
 
+  // Phones cut the connection when you switch apps or lock the screen. Coming back, reconnect at once.
+  const wake = () => {
+    if (document.visibilityState !== "visible" || !peer) return;
+    if (peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch { /* the retry timer has it */ }
+    if (mode === "guest" && !isOpen()) scheduleGuestConnect(600);
+  };
+  document.addEventListener("visibilitychange", wake); addEventListener("online", wake);
+
   // Leaving a table frees its code, so it can be reopened at once and an old guest can't send moves into a new game.
-  const close = () => { clearTimeout(retryTimer); try { conn && conn.close(); } catch { /* fine */ } try { peer && peer.destroy(); } catch { /* fine */ } conn = null; };
+  const close = () => { clearTimeout(retryTimer); clearTimeout(slowTimer); document.removeEventListener("visibilitychange", wake); removeEventListener("online", wake); try { conn && conn.close(); } catch { /* fine */ } try { peer && peer.destroy(); } catch { /* fine */ } conn = null; };
   return { send, isOpen, close };
 }

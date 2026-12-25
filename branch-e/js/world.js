@@ -109,7 +109,7 @@ export function coach(s, x, screen) {
   const W = (key, text, book) => ({ key, text, pic: "img/p-wendell.png", book }); if (s.over) return null;
   const me = s.P[x], placed = me.worlds.flat().filter(Boolean).length, mine = s.phase === "play" && s.toMove === x && !s.drafts.length;
   if (s.phase === "between") return null;
-  if (mine && s.turn === 1 && !me.spent) return W("start", "Turn 1, so you’ve one level to spend. Pick a card from your book with one stone under its name, put it down, then lock it in. It goes face down. He can’t see it.");
+  if (mine && s.turn === 1 && !me.spent) return W("start", "Turn 1, so you’ve one level to spend. Pick a card from your book with one mark under its name, put it down, then lock it in. It goes face down. He can’t see it.");
   if (mine && s.turn === 1 && me.spent) return W("pass", "He’s played, so it’s back to you, and you’ve nothing left to spend. End the turn, and everything turns over.");
   if (mine && s.turn === 2 && !me.spent) return W("world", "See the marks at the foot of your card? You want exactly four in a world. Four the same, or one of each. Not five. Five’s a mess.");
   if (mine && s.turn === 3 && !me.spent) return W("levels", "Three levels now. Three small places, or one big one. Put down as many as you like before you lock in. If you hold some back, you only get another go if he plays after you.");

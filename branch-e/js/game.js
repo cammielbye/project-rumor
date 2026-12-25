@@ -3,6 +3,7 @@
 import * as R from "./rules.js";
 import { CARDS, BINDERS, card, byName, list, RWORD } from "./cards.js";
 import { face, esc, label, DEFS, setSecrets, disc } from "./face.js";
+import { stepHTML } from "./learn.js";
 import { Table, bookPages, closeUp, fitBook, RULES } from "./table.js";
 import { step, takes } from "./ai.js";
 import { PLACES, SPOTS, PEOPLE, TALK, HEARD, coach } from "./world.js";
@@ -174,9 +175,11 @@ let timer = null;
 function openTable() {
   clearTimeout(timer); shut(); app.innerHTML = '<div id="tableroot"></div>'; document.body.dataset.k = "table"; rain(false);
   if (table) table.close(); const m = match;
-  table = new Table(document.getElementById("tableroot"), { act: (a) => send(a), menu: tableMenu, speed: () => SET.speed, names: ["You", m.them], portrait: m.pic, waiting: m.kind === "host" || m.kind === "guest" ? `Waiting for ${m.them.toLowerCase()}…` : null, tip: m.coach ? (s, x) => coach(s, x) : null });
-  sync(); pump();
+  table = new Table(document.getElementById("tableroot"), { act: (a) => send(a), menu: tableMenu, speed: () => SET.speed, names: ["You", m.them], portrait: m.pic, waiting: m.kind === "host" || m.kind === "guest" ? `Waiting for ${m.them.toLowerCase()}…` : null, tip: m.coach || !store.get("coached", false) ? (s, x) => coach(s, x) : null }); // anyone's first match gets Wendell's tips, whoever it's against
+  sync(); if (store.get("learned", false) || match.S.over) pump(); else learn("Play", () => { if (match === m) pump(); }); // the first time anyone sits down here
 }
+// How to read a card, one step at a time. The match waits for it, unless it's a friend's.
+function learn(last, then) { const show = (i) => modal(stepHTML(i, last), { next: () => show(i + 1), prev: () => show(i - 1), done: () => { store.set("learned", true); shut(); then && then(); }, full: () => modal(`<div class="text">${RULES}</div><div class="btns"><button data-m="ok" class="go">Close</button></div>`, { ok: shut }) }, { stay: true }); show(0); }
 const view = () => (match.kind === "guest" ? match.S : R.viewFor(match.S, match.x));
 function sync() { if (!table || !match || !match.S) return; table.update(view(), match.x); if (match.kind === "host") match.net.send({ type: "state", v: R.viewFor(match.S, 1) }); keep(); if (match.S.over) ending(); else endShown = null; }
 function keep() { const m = match; if (m.kind === "story") { g.contest = { npc: m.npc, S: m.S }; g.save(); } if (m.kind === "host") store.set("host", { room: m.room, S: m.S, best: m.best, mine: test.mine }); }
@@ -208,7 +211,7 @@ function resumeStory() { setMatch(g.contest.npc, g.contest.S); openTable(); }
 // The end of a contest: who won, and the stake.
 let endShown = null;
 function ending() {
-  const m = match, s = m.S, w = s.over.winner, me = w === m.x, story = m.kind === "story", net = m.kind === "host" || m.kind === "guest", key = `${s.over.taken.length}:${m.kind}`; if (endShown === key) return;
+  store.set("coached", true); const m = match, s = m.S, w = s.over.winner, me = w === m.x, story = m.kind === "story", net = m.kind === "host" || m.kind === "guest", key = `${s.over.taken.length}:${m.kind}`; if (endShown === key) return;
   const first = endShown === null; endShown = key; const leftN = R.claimsLeft(s), show = () => { if (match !== m || !s.over) return; if (first) sound(me ? "win" : "lose");
     const score = s.best > 1 ? `<p class="score">Rounds ${s.wins[m.x]}–${s.wins[1 - m.x]}${w >= 0 && s.wins[0] === s.wins[1] && !s.over.conceded ? `, settled on world points over the whole contest, ${s.total[w]} to ${s.total[1 - w]}` : ""}</p>` : "", took = s.over.taken;
     const done = story ? '<button data-m="on" class="go">Carry on</button>' : m.kind === "guest" ? '<button data-m="out">Leave the table</button>' : `<button data-m="out">Start screen</button><button data-m="again" class="go">${net ? "Another, same books" : "Play again"}</button>`;
@@ -274,7 +277,7 @@ const joinBox = () => modal(`<h2>Join a table</h2><p>Type the four letters your 
 // ---- clicks everywhere outside the table ----
 const ACT = {
   mode: (d) => { mode = d.v; store.set("mode", mode); draw(); }, continue: () => begin(new Game(store.get("last", 0) && load(store.get("last", 0)) ? store.get("last", 0) : [1, 2, 3].find(load), load(load(store.get("last", 0)) ? store.get("last", 0) : [1, 2, 3].find(load)))),
-  new: () => { const i = [1, 2, 3].find((q) => !load(q)); if (i) newGame(i); else slots("new"); }, load: () => slots("load"), settings, rules: () => modal(`<div class="text">${RULES}</div><div class="btns"><button data-m="ok" class="go">Close</button></div>`, { ok: shut }),
+  new: () => { const i = [1, 2, 3].find((q) => !load(q)); if (i) newGame(i); else slots("new"); }, load: () => slots("load"), settings, rules: () => learn("Close"),
   exit: () => { if (g) g.save(); go("bye"); setTimeout(() => window.close(), 50); }, title: () => go("title"), intro: (d) => { const i = +d.i + 1; if (i < INTRO.length) intro(i); else begin(g); },
   best: (d) => { test.best = +d.v; draw(); }, hard: (d) => { test.hard = !!d.v; store.set("hard", test.hard); draw(); }, cpu: startCpu, host: () => startHost(), rehost: () => startHost(store.get("host", null)), join: joinBox, sit, "mine-book": (d) => { test.mine = d.v; store.set("mine", d.v); draw(); },
   cancel: () => { if (lobby && lobby.m) lobby.m.net.close(); lobby = null; history.replaceState(null, "", location.pathname + (params.get("net") === "local" ? "?net=local" : "")); go("title"); },

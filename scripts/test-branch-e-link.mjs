@@ -97,7 +97,7 @@ try {
     const [hb, gb] = PAIRS[(c + Number(process.env.FROM || 0)) % PAIRS.length];
     const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true });
     await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // offline: web fonts and the like aren't needed
-    await ctx.addInitScript(() => { try { localStorage.setItem("rumor-e:settings", JSON.stringify({ sound: false, rain: false, speed: 0 })); } catch { /* fine */ } });
+    await ctx.addInitScript(() => { try { localStorage.setItem("rumor-e:learned", "true"); localStorage.setItem("rumor-e:coached", "true"); localStorage.setItem("rumor-e:settings", JSON.stringify({ sound: false, rain: false, speed: 0 })); } catch { /* fine */ } });
     const errors = [];
     const open = async () => { const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(e.message)); return p; };
     const host = await open(), guest = await open();

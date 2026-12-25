@@ -64,7 +64,7 @@ const RAW = [
   [41, "Plateau", "B", 3, [E, E], "041-plateau", "Can't be destroyed.", { no: ["destroy"] }],
   [42, "Lava Lake", "B", 3, [F, F], "042-lava-lake", null, null, "It has a tide. Nobody can say what pulls it."],
   [43, "Twin Peaks", "B", 3, [A, A], "043-twin-peaks", null, null, "One is taller. They take turns."],
-  [44, "Mirage", "B", 2, [], "044-mirage", "Copies the pips beside it.", { copy: true }],
+  [44, "Mirage", "B", 2, [], "044-mirage", "Copies the symbols beside it.", { copy: true }],
   [45, "Caldera Lake", "A", 4, [W, E, F], "045-caldera-lake", "Bury a place.", { op: "bury" }],
   [46, "Rainforest", "A", 3, [W, E, A], "046-rainforest", "Can't be destroyed.", { no: ["destroy"] }],
   [47, "Geyser Basin", "A", 4, [W, F, A], "047-geyser-basin", "Wash a place.", { op: "wash" }],

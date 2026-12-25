@@ -113,17 +113,18 @@ export const HEARD = {
   guilds: { t: "Some people only collect one element. They’ve got their own building.", done: () => false },
 };
 
-// Wendell's advice during the first contest. Each shows once.
+// Wendell's advice during your first contest, whoever it's against (Cam, Dec 25: his dad "felt a little lost when first
+// trying the game"). Each shows once.
 export function coach(s, x, screen) {
   const W = (key, text, book) => ({ key, text, pic: "img/p-wendell.png", book }); if (s.over) return null;
   const me = s.P[x], placed = me.worlds.flat().filter(Boolean).length, mine = s.phase === "play" && s.toMove === x && !s.drafts.length;
   if (s.phase === "between") return null;
-  if (mine && s.turn === 1 && !me.spent) return W("start", "You get one level on the first turn, so find a card with one mark under its name and put it down. Then lock it in. It goes face down, he can’t see it.");
-  if (mine && s.turn === 1 && me.spent) return W("pass", "He’s had his go, and you’ve nothing left to spend. So end the turn, and they all flip over.");
-  if (mine && s.turn === 2 && !me.spent) return W("world", "Look at the symbols along the bottom of your card. A world wants exactly four of them, all the same or one of each. Five’s too many, people always try five.");
-  if (mine && s.turn === 3 && !me.spent) return W("levels", "You’ve got three levels now. That’s three small places or one big one, and you can put down as many as you can pay for. Hold some back if you like, but you only get another go if he plays something after you.");
+  if (mine && s.turn === 1 && !me.spent) return W("start", "You’ve one level to spend, so put down a level 1 card and lock it in. They can’t see what it is.");
+  if (mine && s.turn === 1 && me.spent) return W("pass", "They’ve had their go, and you’ve nothing left to spend. So end the turn, and the cards all flip over.");
+  if (mine && s.turn === 2 && !me.spent) return W("world", "Now start building that world. Count your symbols as you go. Stop at four, people always try five.");
+  if (mine && s.turn === 3 && !me.spent) return W("levels", "Three levels now, so that’s three small places or one big one. You can hold some back, but you only get another go if they play something after you.");
   if (s.phase === "choose" && s.ask.x === x) return W("choose", "That one does something. Pick one of the places that’s lit up. Or don’t, you’re allowed to leave it.");
-  if (mine && s.turn === 4 && !me.spent) return W("rules", "See the white bar on some of them? That means there’s a rule on the card, so tap it and read it. Mostly, fire destroys, water sends a card back to its owner’s book, earth buries and air moves things. You’ll get used to it.");
-  if (mine && s.turn === 5 && !me.spent) return W("last", "Last turn. Most balanced worlds wins. If that’s you, you keep one of the cards he played. If it’s him, he keeps one of yours. So have a think, but don’t take all night.");
+  if (mine && s.turn === 4 && !me.spent) return W("rules", "See the white bar on some of them? There’s a rule on that card, so tap it and read it. Fire destroys, water sends a card back to its owner’s book, earth buries, air moves things. Mostly.");
+  if (mine && s.turn === 5 && !me.spent) return W("last", "Last turn. Have a think, but don’t take all night.");
   void placed; void screen; return null;
 }

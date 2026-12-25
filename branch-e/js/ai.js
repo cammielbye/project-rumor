@@ -44,6 +44,10 @@ function keepWorth(s, x, no, st) {
   return 4 * (3 + c.lv * 2.2 + (c.r === "S" ? 6 : 0)) * tight * ahead * st.thrift * mustWin * (later === 1 ? 0.8 : 1);
 }
 
+// Level 0 places are free, so the computer could empty them all onto the table on turn 1. It plays one a turn at most, from
+// turn 2, which is easier to follow and keeps some back as last words.
+function freeNow(s, x) { return s.turn > 1 && !s.P[x].worlds.flat().some((t) => t && t.no && t.down && !t.buried && card(t.no).lv === 0 && (s.queue.includes(t.id) || s.drafts.some((d) => d.id === t.id))); }
+
 // ---- choosing targets ----
 function bestChoice(s, x, st) {
   const base = standing(s, x); let best = null, bv = -1e9;
@@ -98,7 +102,7 @@ function plan(s, x, st) {
   // my table as it will be: my own face-down cards count as face up
   const ws0 = p.worlds.map((w) => w.map((t) => (t ? { ...t, down: !!t.buried && !t.dig } : null)));
   const base = sideValue(ws0, left);
-  const cards = p.binder.filter((no) => no && card(no).kind === "place");
+  const zero = freeNow(s, x), cards = p.binder.filter((no) => no && card(no).kind === "place" && (card(no).lv > 0 || zero));
   let beam = [{ ws: ws0, spent: 0, v: 0, first: null, used: [], dug: [] }], best = { v: 0, first: null, n: 0 };
   const lateLove = (c) => (st.love && c.p.some((q) => q.includes(st.love)) ? 3 : 0);
   for (let depth = 0; depth < 4; depth++) {
@@ -166,7 +170,7 @@ export function step(s, x, style = {}) {
   const left = s.turns - s.turn, them = s.P[1 - x], hidden = them.worlds.some((w) => w.some((t) => t && t.down && !t.buried));
   if (left === 0 && s.last && s.last.x !== x && s.last.t === "pass" && !hidden && R.points(s, x) > R.points(s, 1 - x) && !st.eager && !s.queue.length && !s.drafts.length) return { t: "commit" };
   if (st.slip && Math.random() < st.slip) {
-    const p = s.P[x], can = p.binder.filter((no) => no && card(no).kind === "place" && R.costOf(s, x, no) <= R.levelsLeft(s, x)), spots = p.worlds.flatMap((w, wi) => w.flatMap((t, k) => (t ? [] : [[wi, k]])));
+    const p = s.P[x], can = p.binder.filter((no) => no && card(no).kind === "place" && (card(no).lv > 0 || freeNow(s, x)) && R.costOf(s, x, no) <= R.levelsLeft(s, x)), spots = p.worlds.flatMap((w, wi) => w.flatMap((t, k) => (t ? [] : [[wi, k]])));
     if (!spots.length && p.worlds.length < R.WORLDS) spots.push([p.worlds.length, 0]);
     if (can.length && spots.length) { const sp = spots[Math.floor(Math.random() * spots.length)], loved = can.filter((no) => st.love && card(no).p.some((q) => q.includes(st.love))), from = loved.length ? loved : can; return { t: "place", no: from[Math.floor(Math.random() * from.length)], w: sp[0], k: sp[1] }; }
   }

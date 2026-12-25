@@ -34,7 +34,7 @@ export function face(no, mini = false) {
   return `<div class="face${mini ? " mini" : ""}${c.kind === "meta" ? " meta" : ""}" style="--rc:${RCOL[c.r]}"><div class="art"><img src="${artSrc(c, secrets.has(no))}" alt="" draggable="false" decoding="sync"></div><div class="nm${long}"><span>${esc(c.n)}</span></div>${stones(c.lv)}<div class="pips n${c.p.length}">${sortPips(c.p).map(disc).join("")}</div>${tx}${mini && c.t && c.kind === "place" ? '<div class="has"></div>' : ""}<div class="ring"></div></div>`;
 }
 export const back = () => '<div class="face back"><img src="img/back.png" alt="" draggable="false" decoding="sync"></div>';
-export const pipWords = (no) => { const p = sortPips(card(no).p); if (card(no).kind === "meta") return "meta"; return p.length ? p.map((x) => x.replace("|", " or ")).join(", ") : "no pips"; };
+export const pipWords = (no) => { const p = sortPips(card(no).p); if (card(no).kind === "meta") return "meta"; return p.length ? p.map((x) => x.replace("|", " or ")).join(", ") : "no symbols"; };
 export const label = (no) => { const c = card(no); return `${c.n}, level ${c.lv}, ${RWORD[c.r]}, ${pipWords(no)}${c.t ? ". " + c.t : ""}`; };
 
 // The long version of a card's rules, for the close-up.
@@ -48,16 +48,16 @@ export function explain(no) {
   if (f.no) return f.no.length === 4 ? "It can't be destroyed, washed, buried or moved, by anyone. That includes you." : `${{ destroy: "Fire", wash: "Water" }[f.no[0]]} does nothing to it. ${{ destroy: "It can still be washed, buried or moved.", wash: "It can still be destroyed, buried or moved." }[f.no[0]]}`;
   if (f.keep) return "When the round ends it stays on the table, in its spot, for the next one.";
   if (f.tide) return "When the round ends it goes back to your book. Everything else goes to your void.";
-  if (f.copy) return "It shows the pips of the place beside it, in the same row, for as long as that place is face up.";
-  if (f.bonus) return "It has no pips. While its world is balanced, that world scores one more point.";
+  if (f.copy) return "It shows the symbols of the place beside it, in the same row, for as long as that place is face up.";
+  if (f.bonus) return "It has no symbols. While its world is balanced, that world scores one more point.";
   if (f.small) return "If your book started this contest with exactly 15 cards, it costs one level.";
-  if (f.win) return "If you have eight water pips face up on your side when a turn ends, you win the round there and then. They don't need to be in one world.";
+  if (f.win) return "If you have eight water symbols face up on your side when a turn ends, you win the round there and then. They don't need to be in one world.";
   switch (f.op) {
     case "destroy": return `When it turns face up, you may destroy ${one}${MAX(f)}. It goes to its owner's void.${f.self ? " If you do, this goes too." : ""} ${TAIL}`;
     case "destroyAll": return `When it turns face up, every place${MAX(f)} is destroyed, on both sides. ${TAIL}`;
     case "wash": return `When it turns face up, you may wash ${one}${MAX(f)} back to its owner's book. They can play it again.${f.self ? " If you do, this goes back to yours." : ""} ${TAIL}`;
     case "washWorld": return `When it turns face up, you may wash every place in one world back to its owner's book. ${TAIL}`;
-    case "bury": return `When it turns face up, you may bury ${one}${MAX(f)}. It turns face down and keeps its spot, and its pips stop counting. Whoever's side it's on can pay its level to uncover it, or wait for it to turn back up next round. ${TAIL}`;
+    case "bury": return `When it turns face up, you may bury ${one}${MAX(f)}. It turns face down and keeps its spot, and its symbols stop counting. Whoever's side it's on can pay its level to uncover it, or wait for it to turn back up next round. ${TAIL}`;
     case "move": return `When it turns face up, you may move ${f.own ? "one of your places" : one}${MAX(f)} to any empty spot on the same side, or start a new world with it. ${TAIL}`;
     case "cross": return `When it turns face up, you may move a place to an empty spot on the other side of the table. It still belongs to whoever played it. ${TAIL}`;
     case "swap": return `When it turns face up, you may swap any two places on the table, even across it. ${TAIL}`;

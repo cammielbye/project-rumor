@@ -1,6 +1,6 @@
 // Rumor, Branch E: works without signal once it has been opened once. Made by scripts/stamp-branch-e.mjs; don't edit by hand.
 // Pages and code: the network first, so updates arrive; the saved copy when there's no signal. Pictures and fonts: the saved copy first.
-const VERSION = "rumor-e-2026-12-25a";
+const VERSION = "rumor-e-2026-12-25b";
 const FILES = ["./",
 "css/cinzel-400.woff",
 "css/e.css",
@@ -39,6 +39,7 @@ const FILES = ["./",
 "js/cards.js",
 "js/face.js",
 "js/game.js",
+"js/learn.js",
 "js/net.js",
 "js/rules.js",
 "js/sound.js",

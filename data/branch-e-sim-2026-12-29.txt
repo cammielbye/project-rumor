@@ -1,0 +1,36 @@
+
+EARLY  1500 contests, 4118 rounds
+  whoever went first in round 1 won 53%; contests drawn 12%; went to round 3 75%
+  world points a side per round: 0 32%, 1 56%, 2 12%, 3+ 0%
+  rounds settled by the fewer-places tie-break 31%, drawn 15%; the last turn changed who was ahead in 26%
+  places played a side per round 5.0; cards left in a binder at the end 2.2; Archipelago wins 0
+  per contest: destroyed 0.41, washed 0.14, buried 0.11, moved 0.13, brought back 0.09, said 0.75
+  best: Hush L1 70% (113), Raise L1 66% (151), Wilderness L2 62% (271), Cinder Cone L2 58% (299), Spring L2 57% (316), Eyrie L2 57% (338), Savanna L2 55% (298), Echo L1 55% (336), Crater L2 55% (308), Hot Spring L2 55% (293), Scrubland L2 53% (240), Flint L2 52% (237), Tide Pool L1 52% (1744), Lava Flow L1 51% (1693)
+  worst: Dune L1 49% (1484), Ledge L1 48% (1523), Barrens L1 48% (1446), Steam Vent L2 48% (249), Pass L2 48% (224), Lava Field L2 48% (310), Marsh L2 48% (231), Mud Pots L2 48% (269), Mangrove L2 47% (298), Summit L1 47% (1359), Bedrock L2 46% (195), Heckle L1 45% (392), Ice Floe L2 45% (358), Cavern L2 38% (313)
+  clearly above even: Hush L1 70% ±8, Raise L1 66% ±8, Wilderness L2 62% ±6, Cinder Cone L2 58% ±6, Spring L2 57% ±5, Eyrie L2 57% ±5
+  clearly below even: Cavern L2 38% ±5, Summit L1 47% ±3
+  typical wobble on a card's rate: ±6 points
+
+MID  1500 contests, 3863 rounds
+  whoever went first in round 1 won 47%; contests drawn 5%; went to round 3 58%
+  world points a side per round: 0 30%, 1 43%, 2 24%, 3+ 3%
+  rounds settled by the fewer-places tie-break 28%, drawn 9%; the last turn changed who was ahead in 53%
+  places played a side per round 6.3; cards left in a binder at the end 5.3; Archipelago wins 0
+  per contest: destroyed 0.55, washed 0.51, buried 0.46, moved 0.53, brought back 0.18, said 1.87
+  best: Hush L1 63% (264), High Desert L3 63% (394), Tidal Flat L3 61% (434), Hidden Valley L3 58% (368), Desert L3 58% (410), Raise L1 58% (268), Eyrie L2 57% (666), Volcano L3 57% (401), Hanging Valley L3 56% (436), Spring L2 55% (686), Sky Isle L3 55% (316), Echo L1 55% (684), Pass L2 54% (374), Wind Gap L0 53% (1065)
+  worst: Bluff L1 47% (709), Flint L2 47% (400), Cloud Forest L2 46% (545), Scrubland L2 46% (392), Delta L2 46% (543), Sand Sea L3 46% (316), Hill L1 46% (917), Marsh L2 46% (380), Mangrove L2 46% (557), Steam Vent L2 45% (405), Plateau L3 45% (107), Mountain Range L3 45% (214), Ice Floe L2 43% (664), Misty Fjord L3 36% (240)
+  clearly above even: Hush L1 63% ±6, High Desert L3 63% ±5, Tidal Flat L3 61% ±5, Hidden Valley L3 58% ±5, Desert L3 58% ±5, Raise L1 58% ±6, Eyrie L2 57% ±4, Volcano L3 57% ±5, Hanging Valley L3 56% ±5, Spring L2 55% ±4, Echo L1 55% ±4
+  clearly below even: Misty Fjord L3 36% ±6, Ice Floe L2 43% ±4, Mangrove L2 46% ±4, Hill L1 46% ±3, Badlands L0 47% ±3, Thicket L0 47% ±3
+  typical wobble on a card's rate: ±4 points
+
+LATE  1500 contests, 3370 rounds
+  whoever went first in round 1 won 50%; contests drawn 4%; went to round 3 41%
+  world points a side per round: 0 28%, 1 44%, 2 25%, 3+ 2%
+  rounds settled by the fewer-places tie-break 32%, drawn 9%; the last turn changed who was ahead in 59%
+  places played a side per round 6.5; cards left in a binder at the end 11.5; Archipelago wins 0
+  per contest: destroyed 0.48, washed 0.59, buried 0.51, moved 0.91, brought back 0.19, said 2.86
+  best: Trade Winds L5 79% (433), Deep Lake L3 66% (67), Core L5 61% (280), Ocean L5 60% (284), Desert L3 58% (578), High Desert L3 57% (391), Hanging Valley L3 54% (646), Echo L1 54% (556), Mountain Range L3 54% (211), Eyrie L2 54% (627), Hush L1 53% (187), Highlands L3 53% (140), Tall Tale L2 53% (525), Hidden Valley L3 53% (440)
+  worst: Marsh L2 43% (334), Ashfield L1 43% (548), Tide Pool L1 42% (676), Lava Lake L3 42% (66), Dune L1 42% (505), Snowfield L1 42% (525), Stone Field L1 42% (573), Raise L1 42% (137), Sea Stack L2 41% (350), Sand Sea L3 41% (197), Lava Coast L3 40% (94), Twin Peaks L3 40% (57), Smoking Hills L3 38% (156), Plateau L3 33% (55)
+  clearly above even: Trade Winds L5 79% ±4, Deep Lake L3 66% ±11, Core L5 61% ±6, Ocean L5 60% ±6, Desert L3 58% ±4, High Desert L3 57% ±5, Hanging Valley L3 54% ±4, Echo L1 54% ±4, Eyrie L2 54% ±4
+  clearly below even: Plateau L3 33% ±12, Smoking Hills L3 38% ±8, Sand Sea L3 41% ±7, Sea Stack L2 41% ±5, Raise L1 42% ±8, Stone Field L1 42% ±4, Snowfield L1 42% ±4, Dune L1 42% ±4, Tide Pool L1 42% ±4, Ashfield L1 43% ±4, Marsh L2 43% ±5, Mirage L2 43% ±7, Glacier L1 43% ±4, Shoal L1 44% ±4, Steam Vent L2 44% ±6, Meadow L1 44% ±4, All In L4 44% ±5, Bluff L1 45% ±5, Ridge L1 45% ±4
+  typical wobble on a card's rate: ±5 points

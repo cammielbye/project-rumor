@@ -36,5 +36,9 @@ for (const [stage, mk] of Object.entries(STAGE)) {
   console.log(`  places played a side per round ${(T.plays / T.rounds / 2).toFixed(1)}; cards left in a binder at the end ${(T.left / N / 2).toFixed(1)}; Archipelago wins ${T.arch}`);
   const b = T.by, per = (k) => ((b[k] || 0) / N).toFixed(2); console.log(`  per contest: destroyed ${per("destroy")}, washed ${per("wash")}, buried ${per("bury")}, moved ${per("move")}, brought back ${per("retrieve")}, said ${(Object.keys(b).filter((k) => k.startsWith("say ")).reduce((n, k) => n + b[k], 0) / N).toFixed(2)}`);
   if (showCards) { const rows = [...C].filter(([, v]) => v[0] >= N * 0.03).map(([no, v]) => [card(no).n, card(no).lv, v[0], v[1] / v[0]]).sort((p, q) => q[3] - p[3]);
-    const f = (r) => r.map((q) => `${q[0]} L${q[1]} ${(100 * q[3]).toFixed(0)}% (${q[2]})`).join(", "); console.log("  best:", f(rows.slice(0, 14))); console.log("  worst:", f(rows.slice(-14))); }
+    const f = (r) => r.map((q) => `${q[0]} L${q[1]} ${(100 * q[3]).toFixed(0)}% (${q[2]})`).join(", "); console.log("  best:", f(rows.slice(0, 14))); console.log("  worst:", f(rows.slice(-14)));
+    // How far each card's rate can wobble by chance (95%, normal approximation). Only cards whose whole range sits off 50% are named as clear.
+    const m = (q) => 1.96 * Math.sqrt(q[3] * (1 - q[3]) / q[2]), g = (r) => r.map((q) => `${q[0]} L${q[1]} ${(100 * q[3]).toFixed(0)}% ±${(100 * m(q)).toFixed(0)}`).join(", ") || "none";
+    console.log("  clearly above even:", g(rows.filter((q) => q[3] - m(q) > 0.5))); console.log("  clearly below even:", g(rows.filter((q) => q[3] + m(q) < 0.5).reverse()));
+    console.log(`  typical wobble on a card's rate: ±${(100 * rows.map(m).sort((p, q) => p - q)[rows.length >> 1]).toFixed(0)} points`); }
 }
